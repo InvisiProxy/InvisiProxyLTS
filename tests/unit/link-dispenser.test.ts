@@ -164,6 +164,22 @@ describe('Mirror link API', () => {
 		assert.equal((await request()).statusCode, 200);
 	});
 
+	test('A new day restores the allowance for a capped client.', async (t) => {
+		// One minute before UTC midnight: the Retry-After is the wait until
+		// the day resets, not a full day.
+		t.mock.timers.enable({ apis: ['Date'], now: linkRotationMs - 60_000 });
+		const { request } = await dispenser(t, 'https://one.example/');
+		assert.equal((await request()).statusCode, 200);
+		t.mock.timers.tick(linkCooldownMs);
+		assert.equal((await request()).statusCode, 200);
+		t.mock.timers.tick(linkCooldownMs);
+		const capped = await request();
+		assert.equal(capped.statusCode, 429);
+		assert.equal(Number(capped.headers['retry-after']), 50);
+		t.mock.timers.tick(60_000);
+		assert.equal((await request()).statusCode, 200);
+	});
+
 	test('The cooldown covers an IPv6 /64 and IPv4-mapped addresses.', async (t) => {
 		const { request } = await dispenser(t, 'https://one.example/');
 		assert.equal((await request('2001:db8:1:2::1')).statusCode, 200);
@@ -185,22 +201,40 @@ describe('Mirror link API', () => {
 		assert.equal(clientKey(''), '');
 	});
 
-	test('X-Real-IP is only trusted from a reverse proxy on loopback.', () => {
-		const request = (remoteAddress: string, realIp?: string) =>
+	test('The visitor address is only trusted from a reverse proxy on loopback, with Cloudflare first.', () => {
+		const request = (
+			remoteAddress: string,
+			headers: Record<string, string> = {}
+		) =>
 			({
 				socket: { remoteAddress },
-				headers: realIp ? { 'x-real-ip': realIp } : {},
+				headers,
 			}) as unknown as IncomingMessage;
 		assert.equal(
-			defaultClientIp(request('127.0.0.1', '203.0.113.9')),
+			defaultClientIp(
+				request('127.0.0.1', {
+					'cf-connecting-ip': '198.51.100.7',
+					'x-real-ip': '203.0.113.9',
+				})
+			),
+			'198.51.100.7'
+		);
+		assert.equal(
+			defaultClientIp(
+				request('127.0.0.1', { 'x-real-ip': '203.0.113.9' })
+			),
 			'203.0.113.9'
 		);
 		assert.equal(
-			defaultClientIp(request('::1', '203.0.113.9')),
-			'203.0.113.9'
+			defaultClientIp(
+				request('::1', { 'cf-connecting-ip': '198.51.100.7' })
+			),
+			'198.51.100.7'
 		);
 		assert.equal(
-			defaultClientIp(request('198.51.100.4', '203.0.113.9')),
+			defaultClientIp(
+				request('198.51.100.4', { 'cf-connecting-ip': '1.2.3.4' })
+			),
 			'198.51.100.4'
 		);
 		assert.equal(defaultClientIp(request('127.0.0.1')), '127.0.0.1');

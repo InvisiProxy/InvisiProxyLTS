@@ -12,21 +12,16 @@ import {
 	maxTrackedClients,
 	projectDir,
 } from '../constants.ts';
+import { visitorIp } from './visitor.ts';
 
 const linksFile = pathToFileURL(resolve(projectDir, config.mirrorLinksFile));
-const loopback = /^(?:::ffff:)?127\.|^::1$/;
 
 export type ClientIp = (req: IncomingMessage) => string | undefined;
 
-// A reverse proxy on the same host makes every request arrive from loopback,
-// so only then is its X-Real-IP header the visitor's address.
-export const defaultClientIp: ClientIp = (req) => {
-	const remote = req.socket.remoteAddress ?? '';
-	const forwarded = req.headers['x-real-ip'];
-	return loopback.test(remote) && typeof forwarded === 'string'
-		? forwarded.trim()
-		: remote;
-};
+// The visitor's address, trusted only from the loopback reverse proxy: the
+// Cloudflare stamp first for sites behind it, then NGINX's X-Real-IP
+// (see visitor.ts).
+export const defaultClientIp: ClientIp = visitorIp;
 
 function json(
 	res: ServerResponse,
@@ -135,8 +130,8 @@ export function createLinkDispenser(
 	const key = randomBytes(32);
 	// Ordered oldest first: every request re-inserts its client.
 	const requests = new Map<string, number>();
-	// When each client was last dispensed a link, oldest first, to count
-	// against the daily limit.
+	// Links each client was dispensed, oldest first; entries from before the
+	// current day don't count against the daily limit.
 	const dispensed = new Map<string, number[]>();
 	let cached: { mtimeMs: number; size: number; links: string[] } | undefined;
 
@@ -155,6 +150,8 @@ export function createLinkDispenser(
 		req.resume();
 		const client = clientKey(clientIp(req) || '');
 		const now = Date.now();
+		// The daily limit runs on the same UTC day as the assignment epoch.
+		const dayStart = Math.floor(now / linkRotationMs) * linkRotationMs;
 		const nextRequest = requests.get(client) || 0;
 		if (nextRequest > now)
 			return json(
@@ -177,7 +174,7 @@ export function createLinkDispenser(
 		// expired ones, and a flood of fresh addresses can't lock others out.
 		for (const [tracked, served] of dispensed) {
 			if (
-				served.some((at) => at > now - linkRotationMs) &&
+				served.some((at) => at >= dayStart) &&
 				dispensed.size < maxClients
 			)
 				break;
@@ -188,7 +185,7 @@ export function createLinkDispenser(
 			const links = await loadLinks();
 			if (links.length) {
 				const served = (dispensed.get(client) ?? []).filter(
-					(at) => at > now - linkRotationMs
+					(at) => at >= dayStart
 				);
 				if (served.length >= dailyLimit && dailyLimit > 0)
 					return json(
@@ -198,8 +195,9 @@ export function createLinkDispenser(
 							error: `You can only receive ${dailyLimit} mirror links per day. Please try again later.`,
 						},
 						{
+							// Exactly how long until the allowance resets that day.
 							'Retry-After': Math.ceil(
-								(served[0] + linkRotationMs - now) / 1000
+								(dayStart + linkRotationMs - now) / 1000
 							),
 						}
 					);

@@ -7,10 +7,10 @@ import {
 	visitorIp,
 } from '../../src/server/dlpcc.ts';
 
-const request = (remoteAddress: string, realIp?: string) =>
+const request = (remoteAddress: string, headers: Record<string, string> = {}) =>
 	({
 		socket: { remoteAddress },
-		headers: realIp ? { 'x-real-ip': realIp } : {},
+		headers,
 	}) as unknown as IncomingMessage;
 
 describe('DLPCC relay', () => {
@@ -41,18 +41,28 @@ describe('DLPCC relay', () => {
 		assert.equal(publicHost(''), undefined);
 	});
 
-	test('X-Real-IP is only trusted from NGINX on loopback.', () => {
+	test('The visitor address is only trusted from NGINX on loopback, with Cloudflare first.', () => {
 		assert.equal(
-			visitorIp(request('127.0.0.1', '203.0.113.9')),
+			visitorIp(request('127.0.0.1', { 'x-real-ip': '203.0.113.9' })),
 			'203.0.113.9'
 		);
 		assert.equal(
-			visitorIp(request('::ffff:127.0.0.1', '203.0.113.9')),
-			'203.0.113.9'
+			visitorIp(
+				request('::ffff:127.0.0.1', {
+					'cf-connecting-ip': '198.51.100.7',
+					'x-real-ip': '203.0.113.9',
+				})
+			),
+			'198.51.100.7'
 		);
-		assert.equal(visitorIp(request('::1', '203.0.113.9')), '203.0.113.9');
 		assert.equal(
-			visitorIp(request('198.51.100.4', '203.0.113.9')),
+			visitorIp(request('::1', { 'cf-connecting-ip': '198.51.100.7' })),
+			'198.51.100.7'
+		);
+		assert.equal(
+			visitorIp(
+				request('198.51.100.4', { 'cf-connecting-ip': '1.2.3.4' })
+			),
 			'198.51.100.4'
 		);
 		assert.equal(visitorIp(request('127.0.0.1')), '127.0.0.1');

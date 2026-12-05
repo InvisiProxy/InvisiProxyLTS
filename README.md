@@ -422,7 +422,7 @@ PATREON_PROXY=socks5h://203.0.113.5:1080
 Add `user:pass@` before the host if the proxy uses a login. For an IP whitelist, whitelist the server's IP. Most SOCKS5 proxies only carry TCP; when one can't do UDP, the relay logs an `upstream proxy` error saying `UDP ASSOCIATE` was refused.
 
 - Anyone who can open the site can get relay credentials, so everyone with the domain shares its bandwidth (a game stream is roughly 15 to 50 Mbps). Keep proxy sites with this feature enabled private.
-- The relay refuses to reach private networks, and credentials are rate limited per visitor. Behind NGINX the visitor's address is read from `X-Real-IP`.
+- The relay refuses to reach private networks, and credentials are rate limited per visitor. Behind NGINX the visitor's address is read from `CF-Connecting-IP` (for sites behind Cloudflare) falling back to `X-Real-IP`, and only from NGINX on the loopback.
 
 #### Proxy Configuration
 

@@ -4,18 +4,12 @@ import type { Relay } from 'dlpcc';
 import { config, dlpccEnabled, serverUrl } from '../config.ts';
 import { getAltPrefix } from '../obfuscation/paths.ts';
 import type { SiteHandler } from './handler.ts';
+import { visitorIp } from './visitor.ts';
 
-const loopback = /^(?:::ffff:)?127\.|^::1$/;
-
-// Behind NGINX every request arrives from loopback, so the visitor's address
-// comes from X-Real-IP there; the relay's per-IP rate limit needs it.
-export function visitorIp(req: IncomingMessage): string {
-	const remote = req.socket.remoteAddress ?? '';
-	const forwarded = req.headers['x-real-ip'];
-	return loopback.test(remote) && typeof forwarded === 'string'
-		? forwarded
-		: remote;
-}
+// The relay's per-IP rate limit needs the visitor's address (see visitor.ts):
+// only forwarded headers from NGINX on the loopback are trusted, and the
+// Cloudflare stamp wins over X-Real-IP.
+export { visitorIp };
 
 export function publicHost(
 	pattern = process.env.DLPCC_PUBLIC_HOST
