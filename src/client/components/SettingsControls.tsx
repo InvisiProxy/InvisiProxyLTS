@@ -1,5 +1,5 @@
 import type { ParentProps } from 'solid-js';
-import { translate, values } from '../document-helpers.tsx';
+import { translate } from '../document-helpers.tsx';
 import { settingKey } from '../../obfuscation/settings.ts';
 
 export function SettingsSection(

@@ -21,10 +21,10 @@ const plainTor = String.fromCharCode(116, 111, 114);
 export function migrateSettings(
 	settings: Record<string, unknown>
 ): Record<string, unknown> {
-	if (Number(settings['SettingsMigrated']) >= settingsMigrationVersion)
+	if (Number(settings.SettingsMigrated) >= settingsMigrationVersion)
 		return settings;
-	if (settings['UseSocks5'] === 'tor' || settings['UseSocks5'] === plainTor)
-		delete settings['UseSocks5'];
-	settings['SettingsMigrated'] = settingsMigrationVersion;
+	if (settings.UseSocks5 === 'tor' || settings.UseSocks5 === plainTor)
+		delete settings.UseSocks5;
+	settings.SettingsMigrated = settingsMigrationVersion;
 	return settings;
 }

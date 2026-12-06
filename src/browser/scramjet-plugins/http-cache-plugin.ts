@@ -95,6 +95,9 @@ interface CacheControlDirectives {
 function parseCacheControl(value: string | null): CacheControlDirectives {
 	const out: CacheControlDirectives = {};
 	if (!value) return out;
+	// A write is narrower than a read: every key below is written with a
+	// value whose shape the branch itself establishes.
+	const write = out as Record<keyof CacheControlDirectives, boolean | number>;
 	for (const raw of value.split(',')) {
 		const part = raw.trim();
 		if (!part) continue;
@@ -103,7 +106,7 @@ function parseCacheControl(value: string | null): CacheControlDirectives {
 			.trim()
 			.toLowerCase() as keyof CacheControlDirectives;
 		if (eq === -1) {
-			(out as any)[name] = true;
+			write[name] = true;
 			continue;
 		}
 		let v = part.slice(eq + 1).trim();
@@ -115,9 +118,9 @@ function parseCacheControl(value: string | null): CacheControlDirectives {
 			name === 'stale-if-error'
 		) {
 			const n = parseInt(v, 10);
-			if (Number.isFinite(n) && n >= 0) (out as any)[name] = n;
+			if (Number.isFinite(n) && n >= 0) write[name] = n;
 		} else {
-			(out as any)[name] = true;
+			write[name] = true;
 		}
 	}
 	return out;
@@ -185,7 +188,7 @@ function responseIsStorable(
 
 	// "Vary: *" means "never reusable".
 	const vary = headers.get('vary');
-	if (vary && vary.split(',').some((v) => v.trim() === '*')) return false;
+	if (vary?.split(',').some((v) => v.trim() === '*')) return false;
 
 	return true;
 }
@@ -201,8 +204,7 @@ function buildCacheKeyRequest(
 			native.append(k, v);
 		} catch {}
 	}
-	const cacheKeyUrl =
-		'https://sj-cache.invalid/' + encodeURIComponent(parsedUrl);
+	const cacheKeyUrl = `https://sj-cache.invalid/${encodeURIComponent(parsedUrl)}`;
 	return new Request(cacheKeyUrl, { method: 'GET', headers: native });
 }
 
