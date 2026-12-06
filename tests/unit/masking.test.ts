@@ -36,7 +36,7 @@ const unmask = (text: string) =>
 	text.replaceAll('​', '').replace(/./gu, (char) => lookalikes[char] ?? char);
 
 describe('Masking', () => {
-	test('Visible text and titles are masked, while scripts, IDs and input values stay intact.', () => {
+	test('Visible text and titles are masked while scripts, IDs and input values stay intact, and SEO mode leaves all text unmasked.', () => {
 		mask(false);
 		const html =
 			'<p id="Proxy" title="Proxy">Proxy &amp; text</p><script>const x = "Proxy";</script><input type="text" value="Proxy">';
@@ -54,13 +54,11 @@ describe('Masking', () => {
 		assert.equal(unmask(maskText('Proxy')), 'Proxy');
 		for (const word of ['proxy', 'PROXY', 'webProxy'])
 			assert.doesNotMatch(maskText(word), /pr|ro|ox|xy/i, word);
-	});
 
-	test('SEO mode leaves all text unmasked.', () => {
 		mask(true);
-		const html = '<p title="Proxy">Proxy &amp; text</p>';
+		const htmlPlain = '<p title="Proxy">Proxy &amp; text</p>';
 		assert.equal(maskText('Proxy'), 'Proxy');
-		assert.equal(maskDocument(html), html);
+		assert.equal(maskDocument(htmlPlain), htmlPlain);
 	});
 
 	test('Ciphered text is wrapped and reads back as the original, except titles, options and decoys.', () => {
@@ -86,7 +84,7 @@ describe('Masking', () => {
 			);
 	});
 
-	test('Titles, tooltips and placeholders swap every letter that has a lookalike, and tippy tooltips are ciphered.', () => {
+	test('Titles, tooltips and placeholders swap every letter that has a lookalike, and ciphered text carries no mask characters, which Safari draws beside letters in a fallback font.', () => {
 		mask(false, true);
 		const html =
 			'<title>Browsing</title><button title="Close tab" placeholder="Search" data-tippy-content="Hi"></button>';
@@ -108,15 +106,13 @@ describe('Masking', () => {
 		assert.equal(unmask(masked).replace('"Io"', '"Hi"'), html);
 		mask(true);
 		assert.equal(maskDocument(html), html);
-	});
 
-	test('Ciphered text carries no mask characters, which Safari draws beside letters in a fallback font.', () => {
 		mask(false, true);
-		const masked = maskDocument(
+		const ciphered = maskDocument(
 			'<p>Proxy and residential speeds</p><button data-tippy-content="Enable Tor"></button>'
 		);
-		assert.ok(masked.includes('<x-c>'), masked);
-		assert.ok(!masked.includes('​'), masked);
+		assert.ok(ciphered.includes('<x-c>'), ciphered);
+		assert.ok(!ciphered.includes('​'), ciphered);
 		mask(false);
 		assert.ok(maskDocument('<p>Proxy</p>').includes('​'));
 	});

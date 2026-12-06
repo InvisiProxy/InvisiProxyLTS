@@ -23,19 +23,6 @@ const shutdowns = new Map<string, (() => Promise<unknown>)[]>();
 export const probe = (name: string) =>
 	fileURLToPath(new URL(`../fixtures/${name}`, import.meta.url));
 
-export const browserSettings = {
-	usingSEO: false,
-	disguiseFiles: true,
-	pathname: '/school/',
-} as const;
-
-export const wispPolicyEnv = (targetPort: number) => ({
-	WISP_DIRECT_IP: 'true',
-	WISP_LOOPBACK_IPS: 'true',
-	WISP_PRIVATE_IPS: 'true',
-	WISP_PORTS: `${targetPort},80,443`,
-});
-
 export async function fixture(
 	t: TestContext,
 	overrides: Partial<typeof settings> = {}

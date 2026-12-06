@@ -108,10 +108,7 @@ export function scrubSettingKeys(source: string): string {
 			.replaceAll(`'${key}'`, `'${token}'`)
 			.replaceAll(`"${key}"`, `"${token}"`)
 			.replaceAll(
-				new RegExp(
-					`(["'])${escapeSpelling(key)}\\1`,
-					'g'
-				),
+				new RegExp(`(["'])${escapeSpelling(key)}\\1`, 'g'),
 				`'${token}'`
 			);
 	}

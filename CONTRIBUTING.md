@@ -38,9 +38,13 @@ When making commits, please use the following format for your commit messages:
   Use the format `v6.x.x` for version bumps. List the changes made.  
   Example: v6.3.9 - Added Contributing.md, Testing Out Deployment Fixes
 
-## Prettier Configuration
+## Code Formatting
 
-We use Prettier for code formatting. Please ensure that you have Prettier installed with the provided configuration. Run Prettier before committing your changes to maintain consistent formatting. This is done via `Alt + Shift + F` if you are using Visual Studio Code.
+We use Biome for code formatting and linting. Please run the following before committing your changes to maintain consistent formatting and resolve lint issues:
+
+```
+pnpm run check
+```
 
 ## Version Bumping
 

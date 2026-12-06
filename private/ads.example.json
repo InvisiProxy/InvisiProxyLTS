@@ -95,7 +95,10 @@
 				{
 					"provider": "monetag",
 					"src": "https://MONETAG_TAG_DOMAIN/tag.min.js",
-					"attributes": { "data-zone": "1234567", "data-cfasync": "false" },
+					"attributes": {
+						"data-zone": "1234567",
+						"data-cfasync": "false"
+					},
 					"group": "pop"
 				},
 				{
@@ -103,7 +106,12 @@
 					"src": "https://ADSTERRA_POPUNDER_DOMAIN/ab/cd/ef/abcdef.js",
 					"group": "pop"
 				},
-				{ "provider": "adcash", "run": "autoTag", "zone": "1000005", "group": "pop" }
+				{
+					"provider": "adcash",
+					"run": "autoTag",
+					"zone": "1000005",
+					"group": "pop"
+				}
 			]
 		},
 		"mirror-two.net": {

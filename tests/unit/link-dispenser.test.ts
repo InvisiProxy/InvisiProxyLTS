@@ -49,7 +49,7 @@ async function dispenser(
 }
 
 describe('Mirror link API', () => {
-	test('Only valid links are handed out, and edits to the list are picked up without a restart.', async (t) => {
+	test('Only valid links are handed out, a missing or empty list returns a generic error, and edits are picked up without a restart.', async (t) => {
 		const { request, file } = await dispenser(
 			t,
 			'# SECRET_COMMENT\njavascript:alert(1)\nhttps://user:secret@example.com\n  https://one.example/  \n'
@@ -65,9 +65,7 @@ describe('Mirror link API', () => {
 			(await request('192.0.2.9')).json().link,
 			'https://restocked.example/'
 		);
-	});
 
-	test('A missing or empty list returns a generic error that does not leak the file.', async (t) => {
 		for (const contents of [undefined, '', '# SECRET\nnot a URL']) {
 			const { request } = await dispenser(t, contents);
 			const response = await request();
@@ -77,7 +75,7 @@ describe('Mirror link API', () => {
 		}
 	});
 
-	test('The cooldown applies to each client and ignores forwarded headers.', async (t) => {
+	test('The cooldown applies to each client, ignores forwarded headers, and covers an IPv6 /64 and IPv4-mapped addresses.', async (t) => {
 		t.mock.timers.enable({ apis: ['Date'], now: 1000 });
 		const { request } = await dispenser(t, 'https://one.example/');
 		assert.equal((await request()).statusCode, 200);
@@ -89,6 +87,11 @@ describe('Mirror link API', () => {
 		assert.equal((await request('192.0.2.2')).statusCode, 200);
 		t.mock.timers.tick(60_000);
 		assert.equal((await request()).statusCode, 200);
+
+		assert.equal((await request('2001:db8:1:2::1')).statusCode, 200);
+		assert.equal((await request('2001:db8:1:2:ffff::9')).statusCode, 429);
+		assert.equal((await request('2001:db8:1:3::1')).statusCode, 200);
+		assert.equal((await request('::ffff:192.0.2.1')).statusCode, 429);
 	});
 
 	test('Every address is assigned its own link, spread across mirrors.', async (t) => {
@@ -178,15 +181,6 @@ describe('Mirror link API', () => {
 		assert.equal(Number(capped.headers['retry-after']), 50);
 		t.mock.timers.tick(60_000);
 		assert.equal((await request()).statusCode, 200);
-	});
-
-	test('The cooldown covers an IPv6 /64 and IPv4-mapped addresses.', async (t) => {
-		const { request } = await dispenser(t, 'https://one.example/');
-		assert.equal((await request('2001:db8:1:2::1')).statusCode, 200);
-		assert.equal((await request('2001:db8:1:2:ffff::9')).statusCode, 429);
-		assert.equal((await request('2001:db8:1:3::1')).statusCode, 200);
-		assert.equal((await request('::ffff:192.0.2.7')).statusCode, 200);
-		assert.equal((await request('192.0.2.7')).statusCode, 429);
 	});
 
 	test('A client is an IPv4 address or an IPv6 /64.', () => {

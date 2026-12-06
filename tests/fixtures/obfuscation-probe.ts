@@ -108,7 +108,7 @@ if (config.usingSEO) {
 	const { names } = tokens;
 	assert.ok(
 		scrubbed.includes(
-			`window.${names['$scramjet$rewrite']} = ${names['$scramjet$wrap']}(location).href;`
+			`window.${names.$scramjet$rewrite} = ${names.$scramjet$wrap}(location).href;`
 		)
 	);
 	assert.doesNotMatch(scrubbed, /\$\w+\$\w+/);
@@ -140,9 +140,9 @@ if (config.usingSEO) {
 	);
 	// Cross-realm symbol and RPC prefix, renamed so pages can't probe for them.
 	assert.ok(
-		scrubScramjetSignatures('Symbol.for("controller frame handle")').includes(
-			`Symbol.for("${names['controller frame handle']}")`
-		)
+		scrubScramjetSignatures(
+			'Symbol.for("controller frame handle")'
+		).includes(`Symbol.for("${names['controller frame handle']}")`)
 	);
 	assert.ok(
 		scrubScramjetSignatures('"tabchannel-" + id').includes(

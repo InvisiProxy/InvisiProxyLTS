@@ -23,11 +23,13 @@ const shuffle = <T>(items: T[]) => {
 
 async function fetchBook(id: number) {
 	const fetchFrom = (host: string) =>
-		fetch(`https://${host}/cache/epub/${id}/pg${id}.txt`).then((response) => {
-			if (!response.ok)
-				throw new Error(`HTTP ${response.status} for book ${id}`);
-			return response.text();
-		});
+		fetch(`https://${host}/cache/epub/${id}/pg${id}.txt`).then(
+			(response) => {
+				if (!response.ok)
+					throw new Error(`HTTP ${response.status} for book ${id}`);
+				return response.text();
+			}
+		);
 	try {
 		return await fetchFrom('www.gutenberg.org');
 	} catch {

@@ -13,10 +13,7 @@ import { elementIds } from '../obfuscation/classes.ts';
 import { obfuscateDocument } from '../obfuscation/documents.ts';
 import { cipherMarkup } from '../obfuscation/masks.ts';
 import { getPathAliases } from '../obfuscation/paths.ts';
-import {
-	scrubStorageKeys,
-	settingTokens,
-} from '../obfuscation/settings.ts';
+import { scrubStorageKeys, settingTokens } from '../obfuscation/settings.ts';
 import type { SiteValues } from '../site.ts';
 import {
 	obfuscationState,
@@ -169,9 +166,7 @@ export async function renderSite({
 	files[routesFile] = JSON.stringify(await siteRoutes(load));
 	files[
 		`assets/json/${getPathAliases()['files/splash.json'] || 'splash.json'}`
-	] = JSON.stringify(
-		buildValues.splash.map((text) => cipherMarkup(text))
-	);
+	] = JSON.stringify(buildValues.splash.map((text) => cipherMarkup(text)));
 	const locales = builtLocales(loadLocales());
 	const root = locales[0].code;
 	const plain = await getPlainDocuments(fresh, load);

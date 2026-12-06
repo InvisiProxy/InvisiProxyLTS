@@ -12,8 +12,8 @@ describe('Stored settings migration', () => {
 		const settings = { UseSocks5: 'tor' };
 		const migrated = migrateSettings(settings);
 		assert.equal('UseSocks5' in migrated, false);
-		assert.equal(migrated['SettingsMigrated'], settingsMigrationVersion);
-		assert.equal(migrateSettings({ UseSocks5: 'eu' })['UseSocks5'], 'eu');
+		assert.equal(migrated.SettingsMigrated, settingsMigrationVersion);
+		assert.equal(migrateSettings({ UseSocks5: 'eu' }).UseSocks5, 'eu');
 	});
 
 	test('Already-migrated settings are left alone.', () => {

@@ -161,9 +161,7 @@ function applyResponseHooks(
 	if (siteFixesNames.some((name) => cookies.includes(`${name}=true`)))
 		res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
 	const historyHide = [settingKey('HistoryHide'), 'HistoryHide']
-		.map((name) =>
-			cookies.find((cookie) => cookie.startsWith(`${name}=`))
-		)
+		.map((name) => cookies.find((cookie) => cookie.startsWith(`${name}=`)))
 		.find(Boolean)
 		?.split('=')[1];
 	const hide =

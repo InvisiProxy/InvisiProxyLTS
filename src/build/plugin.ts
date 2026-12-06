@@ -409,7 +409,7 @@ export function siteBuildPlugin(): Plugin[] {
 							.replaceAll('__IP_WISP_ROUTE__', route('/wisp/'))
 							.replaceAll(
 								'__IP_GUST_WIND__',
-								route("assets/ico/wind.svg")
+								route('assets/ico/wind.svg')
 							)
 					);
 					this.emitFile({
