@@ -11,6 +11,10 @@ import {
   selectedScramjetVersion,
   scramjetVersionStored,
 } from '../../../src/browser/scramjet-version.ts';
+import {
+  proxyEngineStored,
+  selectedProxyEngine,
+} from '../../../src/browser/rammerhead.ts';
 import { customWispUrl } from '../../../src/browser/chain.ts';
 import {
   customUserAgent,
@@ -816,6 +820,17 @@ for (const versionSelector of document.getElementsByClassName('version-list')) {
     scramjetVersionStored(version) === null
       ? removeStorage('ProxyVersion')
       : setStorage('ProxyVersion', version);
+    location.reload();
+  });
+}
+
+for (const engineSelector of document.getElementsByClassName('engine-list')) {
+  engineSelector.value = selectedProxyEngine(readStorage('ProxyEngine'));
+  engineSelector.addEventListener('change', () => {
+    const engine = selectedProxyEngine(engineSelector.value);
+    proxyEngineStored(engine) === null
+      ? removeStorage('ProxyEngine')
+      : setStorage('ProxyEngine', engine);
     location.reload();
   });
 }

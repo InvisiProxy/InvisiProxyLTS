@@ -83,6 +83,16 @@ export default function Applications() {
 										{translate(`apps.categories.${id}`)}
 									</button>
 								))}
+								<button
+									type="button"
+									role="tab"
+									id="custom-app-tab"
+									class="app-tab"
+									aria-selected="false"
+									hidden
+								>
+									{translate('apps.custom.category')}
+								</button>
 							</div>
 							<div class="glist app-grid">
 								{appLibrary.flatMap((category, group) =>
@@ -98,6 +108,111 @@ export default function Applications() {
 									))
 								)}
 							</div>
+							<button
+								type="button"
+								id="add-custom-app"
+								class="add-custom-app"
+							>
+								<i class="fas fa-plus" aria-hidden="true"></i>{' '}
+								{translate('apps.custom.add')}
+							</button>
+							<dialog
+								id="custom-app-dialog"
+								class="custom-app-dialog"
+							>
+								<form
+									id="custom-app-form"
+									class="settings-content"
+									novalidate
+									data-remove-label={translate(
+										'apps.custom.remove'
+									)}
+									data-error-name={translate(
+										'apps.custom.invalidName'
+									)}
+									data-error-url={translate(
+										'apps.custom.invalidUrl'
+									)}
+									data-error-limit={translate(
+										'apps.custom.limit'
+									)}
+								>
+									<div class="settings-header">
+										<p class="cseltitle-main">
+											{translate('apps.custom.title')}
+										</p>
+										<button
+											type="button"
+											id="custom-app-close"
+											class="close-settings-btn"
+											aria-label={translate(
+												'apps.custom.cancel'
+											)}
+										>
+											×
+										</button>
+									</div>
+									<div class="setting-field">
+										<label for="custom-app-name">
+											{translate('apps.custom.name')}
+										</label>
+										<input
+											id="custom-app-name"
+											type="text"
+											maxlength="40"
+											required
+											placeholder={translate(
+												'apps.custom.namePlaceholder'
+											)}
+										/>
+									</div>
+									<div class="setting-field">
+										<label for="custom-app-url">
+											{translate('apps.custom.url')}
+										</label>
+										<input
+											id="custom-app-url"
+											type="text"
+											inputmode="url"
+											required
+											spellcheck="false"
+											placeholder="https://example.com"
+										/>
+									</div>
+									<div class="setting-field">
+										<label for="custom-app-icon">
+											{translate('apps.custom.icon')}
+										</label>
+										<input
+											id="custom-app-icon"
+											type="text"
+											spellcheck="false"
+											placeholder="https://example.com/favicon.ico"
+										/>
+									</div>
+									<p
+										id="custom-app-error"
+										class="setting-description custom-app-error"
+										hidden
+									></p>
+									<div class="custom-app-actions">
+										<button
+											type="button"
+											id="custom-app-cancel"
+											class="link-button"
+										>
+											{translate('apps.custom.cancel')}
+										</button>
+										<button
+											type="submit"
+											id="custom-app-save"
+											class="link-button primary"
+										>
+											{translate('apps.custom.save')}
+										</button>
+									</div>
+								</form>
+							</dialog>
 							<ProxySettings />
 						</div>
 					</div>

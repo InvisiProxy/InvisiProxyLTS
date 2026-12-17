@@ -45,6 +45,10 @@ import {
   selectedScramjetVersion,
 } from '../../../src/browser/scramjet-version.ts';
 import {
+  installRammerheadEngine,
+  selectedProxyEngine,
+} from '../../../src/browser/rammerhead.ts';
+import {
   CACHE_NAME,
   createHttpCachePlugin,
 } from '../../../src/browser/scramjet-plugins/http-cache-plugin.ts';
@@ -422,6 +426,9 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
     return plugins;
   };
 
+  const rammerheadSelected = () =>
+    selectedProxyEngine(readStorage('ProxyEngine')) === 'rammerhead';
+
   // Load the chosen scramjet version as classic scripts (the controller
   // bundle assigns its global with a top-level var, which a module import
   // would scope away), then wire the controller.
@@ -510,12 +517,39 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
       }
 
       window.$invisiScramjet = { controller, frame, createFrame, ready: true };
+      if (rammerheadSelected())
+        await installRammerheadEngine(
+          window.$invisiScramjet,
+          localStorage,
+          values.storageNamespace
+        );
       window.dispatchEvent(new Event('s-ready'));
     } catch (err) {
       console.error(
         'Scramjet initialization failed',
         err
       );
+      if (rammerheadSelected()) {
+        const fallback = {
+          controller: { frames: [] },
+          frame: null,
+          createFrame: () => {
+            throw new Error('Rammerhead is not available');
+          },
+          ready: true,
+        };
+        if (
+          await installRammerheadEngine(
+            fallback,
+            localStorage,
+            values.storageNamespace
+          )
+        ) {
+          window.$invisiScramjet = fallback;
+          window.dispatchEvent(new Event('s-ready'));
+          return;
+        }
+      }
       window.$invisiScramjetError = err;
       window.dispatchEvent(new CustomEvent('s-error', { detail: err }));
     }

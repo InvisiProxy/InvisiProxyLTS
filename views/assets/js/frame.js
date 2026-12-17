@@ -1,5 +1,6 @@
 import { values, route, cipherText, homoglyphText } from 'build:invisiproxy';
 import { proxiedFrameUrl } from '../../../src/browser/frame-url.ts';
+import { selectedProxyEngine } from '../../../src/browser/rammerhead.ts';
 import { autoSiteFixes } from '../../../src/browser/site-fixes.ts';
 import {
   maxTabs,
@@ -42,6 +43,7 @@ import {
       return undefined;
     }
   };
+  const engine = selectedProxyEngine(setting('ProxyEngine'));
 
   const byId = (id) => document.getElementById(id);
   const loaderDismiss = () => loader?.getElementsByClassName('loader-dismiss')[0];
@@ -169,6 +171,7 @@ import {
   };
 
   const retryError = (tab, doc) => {
+    if (engine === 'rammerhead') return false;
     const failed = doc.head?.querySelector("meta[itemprop='http-status'][content='404']");
     if (!failed) {
       tab.errors = 0;
@@ -188,9 +191,13 @@ import {
         return;
       }
       applySandbox(tab.iframe);
-      tab.iframe.contentWindow.addEventListener('beforeunload', () =>
-        setLoading(tab, true)
-      );
+      try {
+        tab.iframe.contentWindow.addEventListener('beforeunload', () =>
+          setLoading(tab, true)
+        );
+      } catch {
+        // Cross-origin frame (Rammerhead error/redirect pages).
+      }
       const update = () => {
         if (doc.readyState !== 'complete') setLoading(tab, true);
         else if (!retryError(tab, doc)) setLoading(tab, false);
@@ -223,6 +230,7 @@ import {
   };
 
   const isolateFor = (url) => {
+    if (engine === 'rammerhead') return false;
     if (
       crossOriginIsolated ||
       !autoSiteFixes(url) ||
@@ -416,6 +424,8 @@ import {
 
   const traverse = (back) => {
     if (!active) return;
+    if (engine === 'rammerhead')
+      return back ? active.frame.back() : active.frame.forward();
     const navigation = navigationOf(active);
     if (!navigation) return back ? active.frame.back() : active.frame.forward();
     if (!(back ? navigation.canGoBack : navigation.canGoForward)) return;

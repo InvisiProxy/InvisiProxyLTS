@@ -18,7 +18,7 @@ import {
 import { fromOwnSite, isWispRequest, wispRegion } from '../server/wisp.ts';
 import { beginObfuscationBuild } from '../obfuscation/state.ts';
 import { watchedEnvironments } from './plugin.ts';
-import { type LoadRenderer, renderSite } from './render.ts';
+import { type LoadRenderer, renderSite, setSharedRenderer } from './render.ts';
 import { buildValues } from './values.ts';
 
 type HandlerModule = typeof import('../server/handler.ts');
@@ -119,10 +119,17 @@ export function siteDevPlugin(): Plugin {
 			clearTimeout(timer);
 			timer = undefined;
 			renderNeeded = false;
+			setSharedRenderer(
+				() =>
+					server.ssrLoadModule(
+						'/src/client/entry.tsx'
+					) as unknown as ReturnType<LoadRenderer>
+			);
 			beginObfuscationBuild();
 			const startup = performance.now();
 			const site = developmentHandler(server);
 			const { logger } = server.config;
+			logger.info('[dev] Building site environments...');
 
 			let reloading = Promise.resolve();
 			reload = () => {
@@ -192,7 +199,14 @@ export function siteDevPlugin(): Plugin {
 						)
 				)
 			);
+			logger.info(
+				`[dev] Environments built in ${Math.round(performance.now() - startup)}ms; rendering documents...`
+			);
+			const renderStart = performance.now();
 			await writeDocuments(server);
+			logger.info(
+				`[dev] Documents rendered in ${Math.round(performance.now() - renderStart)}ms`
+			);
 			ready = true;
 			logger.info(
 				`[dev] Rebuilt on startup in ${Math.round(performance.now() - startup)}ms`
@@ -220,6 +234,7 @@ export function siteDevPlugin(): Plugin {
 				closing = true;
 				clearTimeout(timer);
 				server.watcher.off('all', onChange);
+				setSharedRenderer(undefined);
 				for (const watcher of watchers) void watcher.close();
 			});
 		},

@@ -18,10 +18,12 @@ RUN apk add --no-cache curl \
 
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY vendor/rammerhead-1.3.1 ./vendor/rammerhead-1.3.1
 RUN pnpm install --frozen-lockfile --prod
 
 FROM base AS build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY vendor/rammerhead-1.3.1 ./vendor/rammerhead-1.3.1
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm exec vite build --configLoader native

@@ -39,17 +39,30 @@ export const rendererEntry = fileURLToPath(
 );
 
 export const importRenderer: LoadRenderer = async () =>
-	(
-		await runnerImport<Renderer>(rendererEntry, {
-			configFile: false,
-			root: projectDir,
-			logLevel: 'error',
-			plugins: [solid({ ssr: true })],
-		})
-	).module;
+	shared[rendererKey]
+		? shared[rendererKey]()
+		: (
+				await runnerImport<Renderer>(rendererEntry, {
+					configFile: false,
+					root: projectDir,
+					logLevel: 'error',
+					plugins: [solid({ ssr: true })],
+				})
+			).module;
 
-export async function renderDocuments(
+const rendererKey = Symbol.for('invisiproxy.renderer');
+const shared = globalThis as unknown as Record<
+	symbol,
+	LoadRenderer | undefined
+>;
+
+export function setSharedRenderer(load?: LoadRenderer) {
+	shared[rendererKey] = load;
+}
+
+async function renderMatching(
 	values: SiteValues,
+	paths: readonly string[] | undefined,
 	load: LoadRenderer = importRenderer
 ): Promise<Record<string, string>> {
 	const renderer = await load();
@@ -58,7 +71,8 @@ export async function renderDocuments(
 	const documents = locales.flatMap((locale, index) =>
 		Object.entries(
 			renderer.renderDocuments(
-				withLocale(values, locales, locale, all[0])
+				withLocale(values, locales, locale, all[0]),
+				paths
 			)
 		)
 			.filter(([path]) => index === 0 || path !== entryPointFile)
@@ -78,20 +92,39 @@ export async function renderDocuments(
 	);
 }
 
+export function renderDocuments(
+	values: SiteValues,
+	load: LoadRenderer = importRenderer
+): Promise<Record<string, string>> {
+	return renderMatching(values, undefined, load);
+}
+
 let plainDocuments: Promise<Record<string, string>> | undefined;
 
 export function getPlainDocuments(fresh = false, load?: LoadRenderer) {
 	if (fresh || !plainDocuments)
-		plainDocuments = renderDocuments(
+		plainDocuments = renderMatching(
 			{ ...buildValues, inlineAssets: false },
+			undefined,
 			load
 		);
 	return plainDocuments;
 }
 
+async function plainDocument(path: string, load?: LoadRenderer) {
+	if (plainDocuments) return (await plainDocuments)[path];
+	return (
+		await renderMatching(
+			{ ...buildValues, inlineAssets: false },
+			[path],
+			load
+		)
+	)[path];
+}
+
 export async function proxyErrorTemplates(): Promise<SiteValues['errors']> {
 	const path = 'pages/proxnav/scramjet-error.html';
-	const html = (await getPlainDocuments())[path];
+	const html = await plainDocument(path);
 	const allIds = elementIds();
 	const scriptId = allIds['proxy-error-script'] || 'proxy-error-script';
 	const script = new RegExp(
@@ -169,7 +202,13 @@ export async function renderSite({
 	] = JSON.stringify(buildValues.splash.map((text) => cipherMarkup(text)));
 	const locales = builtLocales(loadLocales());
 	const root = locales[0].code;
-	const plain = await getPlainDocuments(fresh, load);
+	const plain = fresh
+		? await renderMatching(
+				{ ...buildValues, inlineAssets: false },
+				['error.html'],
+				load
+			)
+		: await getPlainDocuments(false, load);
 	for (const { code } of locales)
 		files[localePath(code, notFoundFile, root)] =
 			plain[localePath(code, 'error.html', root)];

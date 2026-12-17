@@ -1,6 +1,7 @@
 import { values, route, appPresets, appIcon, cipherText } from 'build:invisiproxy';
 import { BareCompatibleClient } from '@mercuryworkshop/proxy-transports';
 import { frameUrlPrefix, proxiedFrameUrl } from '../../../src/browser/frame-url.ts';
+import { webUrl } from '../../../src/browser/tabs.ts';
 /* -----------------------------------------------
 /* Authors: QuiteAFancyEmerald, Yoct, b4kt, and OlyB
 /* GNU Affero General Public License v3.0: https://www.gnu.org/licenses/agpl-3.0.en.html
@@ -545,6 +546,152 @@ const preparePage = () => {
       });
     })
   );
+
+  const customAppsKey = `${values.storageNamespace}-custom-apps`,
+    maxCustomApps = 20,
+    appGrid = document.querySelector('.app-grid'),
+    customTab = document.getElementById('custom-app-tab'),
+    addCustomApp = document.getElementById('add-custom-app'),
+    customDialog = document.getElementById('custom-app-dialog'),
+    customForm = document.getElementById('custom-app-form');
+
+  const parseCustomApps = () => {
+    try {
+      const data = JSON.parse(localStorage.getItem(customAppsKey));
+      if (!Array.isArray(data)) return [];
+      const apps = [];
+      for (const item of data) {
+        const url = webUrl(item?.url);
+        if (!url || apps.some((app) => app.url === url)) continue;
+        const name =
+          typeof item.name === 'string' && item.name.trim()
+            ? item.name.trim().slice(0, 40)
+            : new URL(url).hostname;
+        const icon = typeof item.icon === 'string' ? item.icon.trim() : '';
+        apps.push({ name, url, icon });
+        if (apps.length === maxCustomApps) break;
+      }
+      return apps;
+    } catch {
+      return [];
+    }
+  };
+  const saveCustomApps = (apps) => {
+    try {
+      localStorage.setItem(customAppsKey, JSON.stringify(apps));
+    } catch {}
+  };
+
+  if (appGrid && customTab && addCustomApp && customDialog && customForm) {
+    const nameInput = document.getElementById('custom-app-name'),
+      urlInput = document.getElementById('custom-app-url'),
+      iconInput = document.getElementById('custom-app-icon'),
+      errorText = document.getElementById('custom-app-error'),
+      customGroup = String(
+        Math.max(
+          -1,
+          ...[...appGrid.querySelectorAll('[data-group]')].map((card) =>
+            Number(card.dataset.group)
+          )
+        ) + 1
+      );
+
+    const setError = (message) => {
+      errorText.textContent = message || '';
+      errorText.hidden = !message;
+    };
+
+    const customCard = (app) => {
+      const card = document.createElement('div');
+      card.className = 'app-card app-card-custom';
+      card.dataset.group = customGroup;
+
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'app-card-open';
+      open.setAttribute('aria-label', app.name);
+      open.addEventListener('click', () => goProx.scramjet(app.url, 'stealth'));
+
+      const image = document.createElement('img');
+      image.alt = '';
+      if (app.icon && !/^https?:/i.test(app.icon)) image.src = app.icon;
+      else
+        loadAppIcon(image, app.url, app.icon || '').then(() => {
+          if (!image.src) image.src = letterIcon(app.name);
+        });
+
+      const label = document.createElement('span');
+      label.className = 'app-name';
+      label.textContent = app.name;
+      open.append(image, label);
+
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'app-card-remove';
+      remove.textContent = '×';
+      remove.title = customForm.dataset.removeLabel;
+      remove.setAttribute('aria-label', customForm.dataset.removeLabel);
+      remove.addEventListener('click', () => {
+        saveCustomApps(
+          parseCustomApps().filter((other) => other.url !== app.url)
+        );
+        renderCustomApps();
+      });
+
+      card.append(open, remove);
+      return card;
+    };
+
+    const renderCustomApps = () => {
+      const apps = parseCustomApps();
+      for (const card of appGrid.querySelectorAll('.app-card-custom'))
+        card.remove();
+      for (const app of apps) appGrid.append(customCard(app));
+      customTab.hidden = apps.length === 0;
+      if (apps.length === 0 && customTab.classList.contains('is-active'))
+        appTabs[0]?.click();
+      const activeIndex = appTabs.findIndex((tab) =>
+        tab.classList.contains('is-active')
+      );
+      for (const card of appGrid.querySelectorAll('.app-card-custom'))
+        card.hidden =
+          activeIndex > 0 && card.dataset.group !== String(activeIndex - 1);
+    };
+
+    addCustomApp.addEventListener('click', () => {
+      customForm.reset();
+      setError('');
+      customDialog.showModal();
+      nameInput.focus();
+    });
+    for (const id of ['custom-app-close', 'custom-app-cancel'])
+      document.getElementById(id).addEventListener('click', () =>
+        customDialog.close()
+      );
+    customDialog.addEventListener('click', (event) => {
+      if (event.target === customDialog) customDialog.close();
+    });
+    customForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const name = nameInput.value.trim();
+      const url = webUrl(urlInput.value.trim());
+      if (!name) return setError(customForm.dataset.errorName);
+      if (!url) return setError(customForm.dataset.errorUrl);
+      const apps = parseCustomApps();
+      if (apps.length >= maxCustomApps && !apps.some((app) => app.url === url))
+        return setError(customForm.dataset.errorLimit);
+      saveCustomApps([
+        { name: name.slice(0, 40), url, icon: iconInput.value.trim() },
+        ...apps.filter((app) => app.url !== url),
+      ]);
+      renderCustomApps();
+      customDialog.close();
+    });
+    window.addEventListener('storage', (event) => {
+      if (event.key === customAppsKey) renderCustomApps();
+    });
+    renderCustomApps();
+  }
 
   const appsLoader = document.getElementById('apps-loader');
   if (appsLoader) {

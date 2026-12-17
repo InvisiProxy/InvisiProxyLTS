@@ -22,7 +22,6 @@ docker-compose.yml
 scripts
 finalwisp
 FINALWISP.md
-vendor
 ecosystem.config.cjs
 finalwisp.config.cjs
 repl.sh

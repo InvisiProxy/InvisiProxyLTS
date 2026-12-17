@@ -209,7 +209,7 @@ function environments(): Record<string, EnvironmentOptions> {
 		},
 		ssr: {
 			consumer: 'server',
-			resolve: { external: ['send', 'dlpcc'] },
+			resolve: { external: ['send', 'dlpcc', 'rammerhead'] },
 			build: {
 				outDir: serverDir,
 				emptyOutDir: true,

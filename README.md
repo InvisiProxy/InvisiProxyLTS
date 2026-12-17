@@ -228,7 +228,7 @@ pnpm restart
 
 The `rebuild` and `refresh` scripts regenerate the nginx routes on every build, so the routes follow the randomized Wisp path names. If you use NextDNS (or another DNS provider) for the proxy, set `"dns": "nextdns:xxx"` (or the full hostname, e.g. `"xxx.dns.nextdns.io"`) in `config.json` and regenerate the instance settings with step 1.
 
-This website is hosted locally with [Scramjet](https://github.com/MercuryWorkshop/Scramjet), [Wisp](https://github.com/MercuryWorkshop/Wisp-Protocol), [Merp Obfuscation](https://github.com/sylvieisnton/merp), [EpoxyTransport](https://github.com/MercuryWorkshop/Epoxy-Transport), and [LibcurlTransport](https://github.com/MercuryWorkshop/Libcurl-Transport) built-in.
+This website is hosted locally with [Scramjet](https://github.com/MercuryWorkshop/Scramjet), [Rammerhead](https://github.com/binary-person/rammerhead), [Wisp](https://github.com/MercuryWorkshop/Wisp-Protocol), [Merp Obfuscation](https://github.com/sylvieisnton/merp), [EpoxyTransport](https://github.com/MercuryWorkshop/Epoxy-Transport), and [LibcurlTransport](https://github.com/MercuryWorkshop/Libcurl-Transport) built-in.
 
 ### For security reasons when hosting with a reverse proxy PLEASE use NGINX not Caddy. This is due to finalwisp using loopbacks. If using Caddy disable this feature or adjust your default Caddy config.
 

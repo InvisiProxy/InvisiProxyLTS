@@ -27,6 +27,7 @@ const settingKeys = [
 	'Icon',
 	'Language',
 	'LaunchType',
+	'ProxyEngine',
 	'ProxyVersion',
 	'RandomizeFingerprint',
 	'Sandbox',
@@ -59,10 +60,12 @@ const settingKeys = [
 const storageKeyParts = [
 	'app-icon',
 	'bookmarks',
+	'custom-apps',
 	'frame-url',
 	'icon-cache',
 	'loader-key',
 	'open-url',
+	'rammerhead-session',
 	'tabs',
 ];
 
