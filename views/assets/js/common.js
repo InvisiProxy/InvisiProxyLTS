@@ -356,12 +356,10 @@ const preparePage = () => {
     } catch {}
 
     try {
-      if (!window.$invisiScramjet?.ready) {
-        await new Promise((resolve) =>
-          window.addEventListener('s-ready', resolve, { once: true })
-        );
-      }
-      const client = new BareCompatibleClient(window.$invisiScramjet.controller.transport);
+      await window.$invisiScramjetInitializing;
+      const transport = window.$invisiScramjet?.controller.transport;
+      if (!transport) return;
+      const client = new BareCompatibleClient(transport);
       const siteUrl = new URL(destination);
       const fetchIcon = async (url) => {
         if (!['https:', 'http:'].includes(url.protocol)) return null;

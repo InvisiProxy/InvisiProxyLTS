@@ -34,7 +34,7 @@ function splitWord(word: string) {
 }
 
 export function maskText(text: string): string {
-	if (values.usingSEO) return text;
+	if (values.usingSEO || values.development) return text;
 	const masked = text.replace(termPattern(), (term) =>
 		term.replace(/\S+/g, splitWord)
 	);
@@ -49,12 +49,12 @@ export function maskText(text: string): string {
 }
 
 export function homoglyphText(text: string): string {
-	if (values.usingSEO) return text;
+	if (values.usingSEO || values.development) return text;
 	return text.replace(/[A-Za-z]/g, (letter) => homoglyphs[letter] ?? letter);
 }
 
 export function disguiseText(text: string): string {
-	if (values.usingSEO) return text;
+	if (values.usingSEO || values.development) return text;
 	return maskText(text.replace(termPattern(), homoglyphText));
 }
 

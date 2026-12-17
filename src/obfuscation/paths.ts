@@ -1,7 +1,7 @@
 import { basename, extname, join } from 'node:path';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import ts from 'typescript';
-import { config } from '../config.ts';
+import * as ts from 'typescript';
+import { config, obfuscationEnabled } from '../config.ts';
 import { projectDir } from '../constants.ts';
 import { externalPages } from '../server/links.ts';
 import { withoutFlaggedWords } from './flagged-words.ts';
@@ -17,7 +17,7 @@ const apiEndpoints = ['link', 'clear', 'units'] as const;
 type Links = Record<string, string | Record<string, string>>;
 
 export function getPathAliases(): Record<string, string> {
-	if (config.usingSEO) return {};
+	if (!obfuscationEnabled()) return {};
 	const state = obfuscationState();
 	if (Object.keys(state.aliases).length) return state.aliases;
 	const keys = new Set<string>();

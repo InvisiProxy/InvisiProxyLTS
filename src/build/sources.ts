@@ -1,7 +1,6 @@
 import { existsSync, lstatSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { scramjetPath } from '@mercuryworkshop/scramjet/path';
-import { config } from '../config.ts';
 import { projectDir } from '../constants.ts';
 import { getPathAliases } from '../obfuscation/paths.ts';
 
@@ -78,8 +77,7 @@ export function siteFiles(): SiteFile[] {
 	const claimed = new Set<string>();
 	const ignoredDirs = ['dist', 'dist-new', 'assets', 'scram', 'scram3'];
 	const ignoredFiles = /\.map$|\.d\.ts$/;
-	const alias = (name: string) =>
-		(!config.usingSEO && getPathAliases()[`files/${name}`]) || name;
+	const aliases = getPathAliases();
 
 	const collect = (
 		dir: string,
@@ -102,8 +100,8 @@ export function siteFiles(): SiteFile[] {
 				continue;
 			}
 			if (!stats.isFile()) continue;
-			const name = renames?.[file] ?? file;
-			const target = outDir + alias(name.replace(/\.ts$/, '.js'));
+			const name = (renames?.[file] ?? file).replace(/\.ts$/, '.js');
+			const target = outDir + (aliases[`files/${name}`] || name);
 			if (claimed.has(target)) continue;
 			let kind: SiteFile['kind'] = 'copy';
 			if (!fromViews && /\.(?:m?js|cjs)$/.test(file))
@@ -135,8 +133,8 @@ export function siteFiles(): SiteFile[] {
 	return files;
 }
 
-export const siteScripts = () => [
-	...siteFiles().filter((file) => file.kind === 'script'),
+export const siteScripts = (files = siteFiles()) => [
+	...files.filter((file) => file.kind === 'script'),
 	...clientScripts,
 ];
 

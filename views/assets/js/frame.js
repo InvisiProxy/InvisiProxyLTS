@@ -549,5 +549,21 @@ import {
   };
 
   if (window.$invisiScramjet?.ready) start();
-  else window.addEventListener('s-ready', start, { once: true });
+  else {
+    const showError = (error) => {
+      if (loaderText) {
+        loaderText.setAttribute('role', 'alert');
+        loaderText.textContent =
+          error?.message || 'The proxy could not start. Reload to try again.';
+      }
+      loader?.querySelector('.loader-w')?.remove();
+    };
+    if (window.$invisiScramjetError) showError(window.$invisiScramjetError);
+    else {
+      window.addEventListener('s-ready', start, { once: true });
+      window.addEventListener('s-error', (event) => showError(event.detail), {
+        once: true,
+      });
+    }
+  }
 })();

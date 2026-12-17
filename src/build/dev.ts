@@ -1,225 +1,193 @@
-import type { IncomingMessage, ServerResponse } from 'node:http';
-import { mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import {
+	mkdirSync,
+	mkdtempSync,
+	renameSync,
+	rmSync,
+	writeFileSync,
+} from 'node:fs';
+import type { IncomingMessage } from 'node:http';
 import type { Socket } from 'node:net';
-import { dirname, join, relative } from 'node:path';
-import {
-	createBuilder,
-	type Plugin,
-	type Rolldown,
-	type ViteDevServer,
-} from 'vite';
+import { tmpdir } from 'node:os';
+import { dirname, join, relative, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import type { Plugin, ViteDevServer } from 'vite';
 import { config } from '../config.ts';
-import { developmentEnv, siteDir } from '../constants.ts';
-import {
-	type FinalwispInstances,
-	startFinalwispInstances,
-	stopFinalwispInstances,
-} from '../server/finalwisp.ts';
-import { fromOwnSite, isWispRequest, wispRegion } from '../server/wisp.ts';
-import { beginObfuscationBuild } from '../obfuscation/state.ts';
-import { watchedEnvironments } from './plugin.ts';
-import { type LoadRenderer, renderSite, setSharedRenderer } from './render.ts';
-import { buildValues } from './values.ts';
+import { developmentEnv } from '../constants.ts';
+import type { FinalwispInstances } from '../server/finalwisp.ts';
+import { applyOriginHeaders } from '../server/headers.ts';
+import type { SiteHandler } from '../server/handler.ts';
+import { developmentAssets } from './dev-assets.ts';
+import type { LoadRenderer } from './render.ts';
 
 type HandlerModule = typeof import('../server/handler.ts');
-type Middleware = (req: IncomingMessage, res: ServerResponse) => void;
 
 const viteInternal = /\/(?:@vite\/|@id\/|@fs\/|__vite|node_modules\/)/;
+const outputPrefix = join(tmpdir(), 'invisiproxy-dev-');
 
-function developmentHandler(server: ViteDevServer) {
-	let loaded: HandlerModule | undefined;
-	let handler: Middleware | undefined;
-	let stale = true;
-	return {
-		refresh() {
-			stale = true;
-		},
-		async get() {
-			const site = (await server.ssrLoadModule(
-				'/src/server/handler.ts'
-			)) as HandlerModule;
-			if (stale || site !== loaded || !handler) {
-				loaded = site;
-				handler = site.createSiteHandler();
-				stale = false;
-			}
-			return handler;
-		},
-	};
-}
-
-async function writeDocuments(server: ViteDevServer) {
+async function writeDocuments(
+	outDir: string,
+	base: string,
+	load: LoadRenderer
+) {
+	const { renderSite } = await import('./render.ts');
 	const files = await renderSite({
-		load: (() =>
-			server.ssrLoadModule('/src/client/entry.tsx')) as LoadRenderer,
+		load,
 		fresh: true,
-		head: `<script type="module" src="${server.config.base}@vite/client"></script>`,
+		head: `<script type="module" src="${base}@vite/client"></script>`,
 	});
 	for (const [path, content] of Object.entries(files)) {
-		const target = join(siteDir, path);
+		const target = join(outDir, path);
 		mkdirSync(dirname(target), { recursive: true });
 		writeFileSync(`${target}.tmp`, content);
 		renameSync(`${target}.tmp`, target);
 	}
 }
 
-// Dev stand-in for nginx: runs the instances and pipes Wisp upgrades to them.
-export function finalwispDevPlugin(): Plugin {
-	return {
-		name: 'invisiproxy-finalwisp-dev',
-		apply: 'serve',
-		async configureServer(server: ViteDevServer) {
-			if (config.manageWisp === false) return;
-			const wisps: FinalwispInstances = await startFinalwispInstances();
-			const upgrade = (
-				req: IncomingMessage,
-				socket: Socket,
-				head: Buffer
-			) => {
-				if (!isWispRequest(req.url)) return;
-				const region = wispRegion(req.url);
-				if (region === null || !fromOwnSite(req))
-					return socket.destroy();
-				const wisp = wisps.get(region);
-				if (wisp) wisp.route(req, socket, head);
-				else socket.destroy();
-			};
-			server.httpServer?.on('upgrade', upgrade);
-			server.httpServer?.once('close', () => {
-				server.httpServer?.off('upgrade', upgrade);
-				void stopFinalwispInstances(wisps);
+function attachFinalwisp(server: ViteDevServer) {
+	const httpServer = server.httpServer;
+	if (!httpServer || config.manageWisp === false) return;
+	let started: Promise<FinalwispInstances> | undefined;
+	const wisp = () => import('../server/wisp.ts');
+	httpServer.once('listening', () => {
+		started = import('../server/finalwisp.ts')
+			.then(({ startFinalwispInstances }) => startFinalwispInstances())
+			.catch((error) => {
+				server.config.logger.error(
+					`Could not start FinalWisp: ${error}`
+				);
+				return new Map();
 			});
-		},
+	});
+	const upgrade = (req: IncomingMessage, socket: Socket, head: Buffer) => {
+		void wisp().then(async ({ wispRegion, fromOwnSite }) => {
+			const region = wispRegion(req.url);
+			if (region === null) return;
+			if (!fromOwnSite(req)) return socket.destroy();
+			const instances = await started;
+			if (socket.destroyed) return;
+			const worker = instances?.get(region);
+			if (worker) worker.route(req, socket, head);
+			else
+				socket.end(
+					'HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n'
+				);
+		});
+	};
+	httpServer.on('upgrade', upgrade);
+	httpServer.once('close', () => {
+		httpServer.off('upgrade', upgrade);
+		void started?.then(async (instances) => {
+			const { stopFinalwispInstances } = await import(
+				'../server/finalwisp.ts'
+			);
+			await stopFinalwispInstances(instances);
+		});
+	});
+	return async (url?: string) => {
+		const { wispRegion } = await wisp();
+		const region = wispRegion(url);
+		if (region === null) return;
+		const instances = await started;
+		return (await instances?.get(region)?.waitUntilReady(2000)) ?? false;
 	};
 }
 
 export function siteDevPlugin(): Plugin {
-	let closing = false;
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	let renderNeeded = false;
-	let started = 0;
-	let reload = () => {};
-
-	const schedule = (render: boolean) => {
-		if (!timer) started = performance.now();
-		renderNeeded ||= render;
-		clearTimeout(timer);
-		timer = setTimeout(() => {
-			timer = undefined;
-			reload();
-		}, 25);
-	};
-
+	let refresh = (_render: boolean) => {};
+	let close: (() => Promise<void>) | undefined;
 	return {
 		name: 'invisiproxy-site-dev',
 		apply: 'serve',
-		async configureServer(server) {
+		config() {
+			return {
+				server: {
+					watch: {
+						ignored: [`${outputPrefix.replaceAll('\\', '/')}*/**`],
+					},
+				},
+			};
+		},
+		configureServer(server) {
 			process.env[developmentEnv] = '1';
-			closing = false;
-			clearTimeout(timer);
-			timer = undefined;
-			renderNeeded = false;
-			setSharedRenderer(
-				() =>
-					server.ssrLoadModule(
-						'/src/client/entry.tsx'
-					) as unknown as ReturnType<LoadRenderer>
-			);
-			beginObfuscationBuild();
-			const startup = performance.now();
-			const site = developmentHandler(server);
-			const { logger } = server.config;
-			logger.info('[dev] Building site environments...');
+			const outDir = mkdtempSync(outputPrefix);
+			const root = pathToFileURL(outDir + sep);
+			const wispReady = attachFinalwisp(server);
+			const load: LoadRenderer = () =>
+				server.ssrLoadModule(
+					'/src/client/entry.tsx'
+				) as ReturnType<LoadRenderer>;
 
-			let reloading = Promise.resolve();
-			reload = () => {
-				reloading = reloading.then(async () => {
-					if (closing) return;
-					try {
-						if (renderNeeded) {
-							renderNeeded = false;
-							await writeDocuments(server);
-						}
-						site.refresh();
-						server.ws.send({ type: 'full-reload', path: '*' });
-						logger.info(
-							`[dev] Reloaded in ${Math.round(performance.now() - started)}ms`
+			let timer: ReturnType<typeof setTimeout> | undefined;
+			let handler: Promise<SiteHandler> | undefined;
+			let documents: Promise<void> | undefined;
+			let renderNeeded = true;
+			let closing = false;
+			refresh = (render) => {
+				if (closing) return;
+				handler = undefined;
+				renderNeeded ||= render;
+				clearTimeout(timer);
+				timer = setTimeout(() => {
+					server.ws.send({ type: 'full-reload', path: '*' });
+				}, 25);
+			};
+			const assets = developmentAssets(server, outDir, load, () =>
+				refresh(false)
+			);
+			const getHandler = () => {
+				if (handler) return handler;
+				if (renderNeeded) {
+					renderNeeded = false;
+					documents = Promise.resolve(documents)
+						.catch(() => {})
+						.then(() =>
+							writeDocuments(outDir, server.config.base, load)
 						);
-					} catch (error) {
-						logger.error(String(error));
-						server.ws.send({
-							type: 'error',
-							err: {
-								message: String(error),
-								stack:
-									error instanceof Error
-										? error.stack || ''
-										: '',
-							},
-						});
+				}
+				const pending = Promise.all([
+					server.ssrLoadModule('/src/server/handler.ts'),
+					documents,
+				]).then(([site]) =>
+					(site as HandlerModule).createSiteHandler({
+						root,
+						prepareAsset: assets.prepare,
+					})
+				);
+				handler = pending;
+				void pending.catch(() => {
+					if (handler === pending) {
+						handler = undefined;
+						renderNeeded = true;
 					}
 				});
+				return pending;
 			};
 
-			rmSync(siteDir, { force: true, recursive: true });
-			let ready = false;
-			const builder = await createBuilder({
-				configLoader: server.config.inlineConfig.configLoader,
-				logLevel: 'error',
-				plugins: [
-					{
-						name: 'invisiproxy-dev-rebuilt',
-						writeBundle() {
-							if (ready)
-								schedule(
-									buildValues.inlineAssets &&
-										this.environment.name !== 'client'
-								);
-						},
-					},
-				],
-			});
-			const watchers = (await Promise.all(
-				watchedEnvironments().map((name) =>
-					builder.build(builder.environments[name])
-				)
-			)) as Rolldown.RolldownWatcher[];
-			await Promise.all(
-				watchers.map(
-					(watcher) =>
-						new Promise<void>((resolve, reject) =>
-							watcher.on('event', (event) => {
-								if (event.code === 'END') resolve();
-								else if (event.code === 'ERROR') {
-									if (ready)
-										logger.error(String(event.error));
-									else reject(event.error);
-								}
-							})
-						)
-				)
-			);
-			logger.info(
-				`[dev] Environments built in ${Math.round(performance.now() - startup)}ms; rendering documents...`
-			);
-			const renderStart = performance.now();
-			await writeDocuments(server);
-			logger.info(
-				`[dev] Documents rendered in ${Math.round(performance.now() - renderStart)}ms`
-			);
-			ready = true;
-			logger.info(
-				`[dev] Rebuilt on startup in ${Math.round(performance.now() - startup)}ms`
-			);
-
 			server.middlewares.use((req, res, next) => {
-				if (viteInternal.test(req.url || '')) return next();
-				site.get().then((handler) => handler(req, res), next);
+				if (viteInternal.test(req.url || '')) {
+					applyOriginHeaders(req, res, true);
+					return next();
+				}
+				void (async () => {
+					if (wispReady && req.method === 'HEAD') {
+						const ready = await wispReady(req.url);
+						if (ready !== undefined) {
+							applyOriginHeaders(req, res, true);
+							res.setHeader('Cache-Control', 'no-store');
+							res.statusCode = ready ? 204 : 503;
+							return res.end();
+						}
+					}
+					const handle = await getHandler();
+					await handle(req, res);
+				})().catch(next);
 			});
 
-			const root = server.config.root;
 			const onChange = (event: string, file: string) => {
-				const path = relative(root, file).replaceAll('\\', '/');
+				const path = relative(server.config.root, file).replaceAll(
+					'\\',
+					'/'
+				);
 				if (
 					path === 'config.json' ||
 					(event !== 'change' &&
@@ -230,13 +198,19 @@ export function siteDevPlugin(): Plugin {
 					void server.restart();
 			};
 			server.watcher.on('all', onChange);
-			server.httpServer?.once('close', () => {
+			close = async () => {
 				closing = true;
 				clearTimeout(timer);
 				server.watcher.off('all', onChange);
-				setSharedRenderer(undefined);
-				for (const watcher of watchers) void watcher.close();
-			});
+				await Promise.allSettled([
+					handler ?? documents,
+					assets.close(),
+				]);
+				rmSync(outDir, { force: true, recursive: true });
+			};
+		},
+		async closeBundle() {
+			if (this.environment.name === 'client') await close?.();
 		},
 		hotUpdate({ file }) {
 			const path = relative(
@@ -245,7 +219,7 @@ export function siteDevPlugin(): Plugin {
 			).replaceAll('\\', '/');
 			if (path.startsWith('views/')) return [];
 			if (/^(?:src|locales)\//.test(path)) {
-				schedule(/^(?:src\/client|locales)\//.test(path));
+				refresh(/^(?:src\/client|locales)\//.test(path));
 				return [];
 			}
 		},

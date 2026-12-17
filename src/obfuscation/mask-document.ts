@@ -73,7 +73,7 @@ const renderText = (text: string, mode: TextMode) =>
 			);
 
 export function maskDocument(html: string): string {
-	if (values.usingSEO) return html;
+	if (values.usingSEO || values.development) return html;
 	const edits: { start: number; end: number; text: string }[] = [];
 	function visit(node: DefaultTreeAdapterTypes.Node, mode: TextMode) {
 		if (node.nodeName === '#text' && 'value' in node) {

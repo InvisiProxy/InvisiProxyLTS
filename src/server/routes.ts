@@ -3,10 +3,10 @@ import { routesFile, siteUrl } from '../constants.ts';
 import { aliasRoutes } from '../obfuscation/paths.ts';
 import { externalPages } from './links.ts';
 
-export function loadRoutes() {
+export function loadRoutes(root = siteUrl) {
 	let pages: Record<string, string>;
 	try {
-		pages = JSON.parse(readFileSync(new URL(routesFile, siteUrl), 'utf8'));
+		pages = JSON.parse(readFileSync(new URL(routesFile, root), 'utf8'));
 	} catch (cause) {
 		throw new Error('The site has not been built yet; run `pnpm build`.', {
 			cause,

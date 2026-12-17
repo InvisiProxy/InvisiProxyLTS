@@ -3,8 +3,8 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import postcss from 'postcss';
 import selectorParser from 'postcss-selector-parser';
-import ts from 'typescript';
-import { config } from '../config.ts';
+import * as ts from 'typescript';
+import { obfuscationEnabled } from '../config.ts';
 import { projectUrl } from '../constants.ts';
 import { cipherFontFamilies } from './fonts.ts';
 import {
@@ -85,7 +85,7 @@ function sourceNames() {
 }
 
 export function classNames(): Record<string, string> {
-	if (config.usingSEO) return {};
+	if (!obfuscationEnabled()) return {};
 	const state = obfuscationState();
 	if (Object.keys(state.classes).length) return state.classes;
 	state.classes = generatedNames(sourceNames().classes, 'classes');
@@ -94,7 +94,7 @@ export function classNames(): Record<string, string> {
 }
 
 export function elementIds(): Record<string, string> {
-	if (config.usingSEO) return {};
+	if (!obfuscationEnabled()) return {};
 	const state = obfuscationState();
 	if (Object.keys(state.ids).length) return state.ids;
 	state.ids = generatedNames(sourceNames().ids, 'ids');

@@ -17,7 +17,7 @@ import type {
 	UserConfig,
 	ViteBuilder,
 } from 'vite';
-import { config } from '../config.ts';
+import { config, obfuscationEnabled } from '../config.ts';
 import {
 	isDevelopment,
 	projectDir,
@@ -48,6 +48,7 @@ import { gustEmitAssets, gustPageFile } from '../gust/index.ts';
 import { beginObfuscationBuild } from '../obfuscation/state.ts';
 import {
 	getPlainDocuments,
+	type LoadRenderer,
 	proxyErrorTemplates,
 	renderSite,
 } from './render.ts';
@@ -62,11 +63,6 @@ import {
 import { buildValues, readFromStaging } from './values.ts';
 
 export const scriptEnvironment = (index: number) => `script_${index}`;
-export const watchedEnvironments = () => [
-	'client',
-	'styles',
-	...siteScripts().map((_, index) => scriptEnvironment(index)),
-];
 
 const valuesModule = 'build:invisiproxy';
 const errorsModule = 'build:invisiproxy-errors';
@@ -74,8 +70,6 @@ const emptyEntry = '\0invisiproxy:empty';
 
 const sourcePath = (path: string) =>
 	JSON.stringify(fileURLToPath(new URL(path, import.meta.url)));
-
-const outputDir = () => (isDevelopment() ? siteDir : stagingDir);
 
 function transformStylesheet(root: Root) {
 	const file = root.source?.input.file;
@@ -89,7 +83,7 @@ function transformStylesheet(root: Root) {
 			(_match, quote, path) => `url(${quote}${route(path)}${quote})`
 		);
 	});
-	if (!config.usingSEO) {
+	if (obfuscationEnabled()) {
 		root.walkRules((rule) => {
 			rule.selector = rewriteSelector(rule.selector);
 		});
@@ -134,9 +128,13 @@ function dropChunks(bundle: Rolldown.OutputBundle) {
 		if (output.type === 'chunk') delete bundle[name];
 }
 
-function environments(): Record<string, EnvironmentOptions> {
-	const outDir = outputDir();
-	const watch = isDevelopment() ? {} : null;
+function environments(
+	outDir: string,
+	files: SiteFile[]
+): Record<string, EnvironmentOptions> {
+	const development = isDevelopment();
+	const watch = development ? {} : null;
+	const minify = !development && config.minifyScripts;
 	const shared = {
 		outDir,
 		emptyOutDir: false,
@@ -144,7 +142,7 @@ function environments(): Record<string, EnvironmentOptions> {
 		reportCompressedSize: false,
 	};
 	const scripts = Object.fromEntries(
-		siteScripts().map((script, index) => [
+		siteScripts(files).map((script, index) => [
 			scriptEnvironment(index),
 			{
 				consumer: 'client',
@@ -152,7 +150,7 @@ function environments(): Record<string, EnvironmentOptions> {
 					...shared,
 					outDir: join(outDir, dirname(script.target)),
 					watch,
-					minify: config.minifyScripts,
+					minify,
 					target: clientScripts.includes(script)
 						? 'es2021'
 						: 'esnext',
@@ -173,7 +171,7 @@ function environments(): Record<string, EnvironmentOptions> {
 			} satisfies EnvironmentOptions,
 		])
 	);
-	const styles = siteFiles().filter((file) => file.kind === 'style');
+	const styles = files.filter((file) => file.kind === 'style');
 	return {
 		client: {
 			consumer: 'client',
@@ -189,8 +187,8 @@ function environments(): Record<string, EnvironmentOptions> {
 				...shared,
 				watch,
 				cssCodeSplit: true,
-				minify: config.minifyScripts,
-				cssMinify: isDevelopment() ? config.minifyScripts : true,
+				minify,
+				cssMinify: !development,
 				rolldownOptions: {
 					input: Object.fromEntries(
 						styles.map((style) => [
@@ -272,7 +270,11 @@ async function buildApp(builder: ViteBuilder) {
 	}
 }
 
-export function siteBuildPlugin(): Plugin[] {
+export function siteBuildPlugin(dev?: {
+	outDir: string;
+	files: SiteFile[];
+	load: LoadRenderer;
+}): Plugin[] {
 	const emitted = new Map<string, number>();
 	return [
 		{
@@ -286,7 +288,10 @@ export function siteBuildPlugin(): Plugin[] {
 						: config.verbose
 							? 'info'
 							: 'warn',
-					environments: environments(),
+					environments: environments(
+						dev?.outDir ?? stagingDir,
+						dev?.files ?? siteFiles()
+					),
 					css: {
 						postcss: {
 							plugins: [
@@ -308,7 +313,7 @@ export function siteBuildPlugin(): Plugin[] {
 			async load(id) {
 				if (id === emptyEntry) return '';
 				if (id === `\0${errorsModule}`)
-					return `import { values, renderProxyError } from '${valuesModule}'; values.errors = ${JSON.stringify(await proxyErrorTemplates())}; export { renderProxyError };`;
+					return `import { values, renderProxyError } from '${valuesModule}'; values.errors = ${JSON.stringify(await proxyErrorTemplates(dev?.load))}; export { renderProxyError };`;
 				if (id !== `\0${valuesModule}`) return;
 				const { readAsset, ...values } = buildValues;
 				const site = sourcePath('../site.ts');
@@ -322,6 +327,7 @@ export function siteBuildPlugin(): Plugin[] {
 			async generateBundle(_options, bundle) {
 				dropChunks(bundle);
 				const development = isDevelopment();
+				const obfuscate = obfuscationEnabled();
 				for (const [name, source] of await builtFonts())
 					this.emitFile({
 						type: 'asset',
@@ -341,7 +347,9 @@ export function siteBuildPlugin(): Plugin[] {
 						file.kind === 'copy'
 							? saltAsset(
 									file.target,
-									basename(file.source) === 'scramjet.wasm'
+									obfuscate &&
+										basename(file.source) ===
+											'scramjet.wasm'
 										? scrubScramjetWasm(
 												readFileSync(file.source)
 											)
@@ -364,7 +372,7 @@ export function siteBuildPlugin(): Plugin[] {
 										)
 									: rewriteAssetReferences(readText(file));
 					const source =
-						!config.usingSEO && file.kind === 'vendor-script'
+						obfuscate && file.kind === 'vendor-script'
 							? obfuscateVendorScript(
 									basename(file.source) === 'scramjet.js'
 										? hideScramjetParams(

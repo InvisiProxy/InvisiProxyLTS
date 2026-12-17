@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { Indraughts as transformSources } from 'merp-obfuscator';
 import type { Plugin } from 'vite';
-import { config } from '../config.ts';
+import { obfuscationEnabled } from '../config.ts';
 import { obfuscatedMarker as marker } from '../constants.ts';
 import { rewriteClassReferences } from './classes.ts';
 import { scrubScramjetSignatures } from './scramjet-signatures.ts';
@@ -19,19 +19,19 @@ function transformScript(
 	name: string,
 	rewriteClasses: boolean
 ): string {
-	if (config.usingSEO) return source;
+	if (!obfuscationEnabled()) return source;
 	if (!source.trim() || source.trimStart().startsWith(marker)) return source;
 	const scrubbed = scrubScramjetSignatures(source);
 	// Setting keys ship only in site scripts; vendor bundles never touch
 	// browser storage. The storage-name suffixes go last, after class
 	// rewriting, so class names that contain a part are left alone.
-	const keyed = rewriteClasses ? scrubSettingKeys(scrubbed) : scrubbed;
+	const prepared = rewriteClasses
+		? scrubStorageKeys(
+				rewriteClassReferences(scrubSettingKeys(scrubbed), name)
+			)
+		: scrubbed;
 	const result = transformSources(
-		{
-			[rewriteClasses ? 'script.js' : name]: rewriteClasses
-				? scrubStorageKeys(rewriteClassReferences(keyed, name))
-				: keyed,
-		},
+		{ [rewriteClasses ? 'script.js' : name]: prepared },
 		{
 			seed: `${obfuscationState().seed}:${randomBytes(16).toString('hex')}`,
 			renameFiles: false,
@@ -63,7 +63,7 @@ export function browserObfuscationPlugin(): Plugin {
 			return { code: scrubbed, map: null };
 		},
 		generateBundle(_options, bundle) {
-			if (config.usingSEO) return;
+			if (!obfuscationEnabled()) return;
 			for (const output of Object.values(bundle)) {
 				if (output.type === 'chunk') {
 					output.code = obfuscateScript(output.code, output.fileName);

@@ -1,6 +1,6 @@
 import { extname } from 'node:path';
 import { crc32 } from 'node:zlib';
-import { config } from '../config.ts';
+import { obfuscationEnabled } from '../config.ts';
 
 const randomBytes = (length: number) =>
 	crypto.getRandomValues(new Uint8Array(length));
@@ -94,7 +94,7 @@ function saltMp3(mp3: Uint8Array) {
 }
 
 export function saltAsset(name: string, source: Uint8Array): Uint8Array {
-	if (config.usingSEO) return source;
+	if (!obfuscationEnabled()) return source;
 	if (ascii(source, 1, 4) === 'PNG') return saltPng(source);
 	if (ascii(source, 0, 4) === 'RIFF' && ascii(source, 8, 12) === 'WEBP')
 		return saltWebp(source);
@@ -115,7 +115,7 @@ export function saltAsset(name: string, source: Uint8Array): Uint8Array {
 }
 
 export function saltBlocklist(text: string) {
-	if (config.usingSEO) return text;
+	if (!obfuscationEnabled()) return text;
 	const entries = text
 		.split('\n')
 		.filter((line) => !'#![@'.includes(line.trim()[0] ?? '#'));

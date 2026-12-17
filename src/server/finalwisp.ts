@@ -1,7 +1,8 @@
 import { spawn } from 'node:child_process';
 import { lookup } from 'node:dns/promises';
 import {
-	existsSync,
+	accessSync,
+	constants as fsConstants,
 	mkdirSync,
 	readdirSync,
 	readFileSync,
@@ -12,7 +13,7 @@ import {
 import { type IncomingMessage, request } from 'node:http';
 import { isIP, connect, type Socket } from 'node:net';
 import { tmpdir } from 'node:os';
-import { basename, delimiter, join } from 'node:path';
+import { basename, delimiter, join, resolve } from 'node:path';
 import {
 	type FinalwispRegion,
 	finalwispLimits,
@@ -30,15 +31,20 @@ const backoff = (attempt: number) => Math.min(250 * 2 ** attempt, 15_000);
 
 // FINALWISP_BIN, the install path, or a scan of PATH; null when missing.
 export function finalwispBinary(): string | null {
+	const configured = process.env.FINALWISP_BIN;
 	const candidates = [
-		process.env.FINALWISP_BIN,
+		...(configured ? [configured, join(configured, 'finalwisp')] : []),
 		'/usr/local/bin/finalwisp',
-		...(process.env.PATH ?? '').split(delimiter),
-	].filter((path): path is string => !!path);
-	for (const dir of candidates) {
-		const path = join(dir, 'finalwisp');
+		...(process.env.PATH ?? '')
+			.split(delimiter)
+			.filter(Boolean)
+			.map((dir) => join(dir, 'finalwisp')),
+	];
+	for (const path of candidates) {
 		try {
-			if (existsSync(path) && !statSync(path).isDirectory()) return path;
+			if (!statSync(path).isFile()) continue;
+			accessSync(path, fsConstants.X_OK);
+			return resolve(path);
 		} catch {}
 	}
 	return null;
@@ -239,13 +245,41 @@ export class SupervisedFinalwisp {
 				this.process = child;
 				this.startedAt = Date.now();
 				this.healthFailures = 0;
+				child.once('error', (error) => {
+					console.error(
+						`finalwisp (${this.name}) failed to start:`,
+						error
+					);
+				});
 				child.once('exit', () => {
 					this.live = false;
 				});
 				child.once('close', () => this.restart());
-				this.live = true;
 				this.onWorkersChanged();
-				return true;
+				const starting = () =>
+					!this.stopped &&
+					this.process === child &&
+					child.pid !== undefined &&
+					child.exitCode === null &&
+					child.signalCode === null;
+				const deadline = Date.now() + 5000;
+				while (starting()) {
+					const healthy = await this.probe();
+					if (!starting()) return false;
+					if (healthy) {
+						this.live = true;
+						return true;
+					}
+					if (Date.now() >= deadline) {
+						console.error(
+							`finalwisp (${this.name}) never became ready.`
+						);
+						child.kill('SIGKILL');
+						break;
+					}
+					await sleep(50);
+				}
+				return false;
 			} catch (error) {
 				console.error(
 					`finalwisp (${this.name}) failed to start:`,
@@ -270,9 +304,8 @@ export class SupervisedFinalwisp {
 		void sleep(backoff(this.attempt++)).then(() => this.launch());
 	}
 
-	private async checkHealth() {
-		if (this.stopped || !this.process) return;
-		const healthy = await new Promise<boolean>((resolve) => {
+	private probe() {
+		return new Promise<boolean>((resolve) => {
 			const probe = request(
 				{
 					hostname: '127.0.0.1',
@@ -292,14 +325,21 @@ export class SupervisedFinalwisp {
 			probe.once('error', () => resolve(false));
 			probe.end();
 		});
+	}
+
+	private async checkHealth() {
+		const child = this.process;
+		if (!child || !this.isRunning) return;
+		const healthy = await this.probe();
+		if (child !== this.process || !this.isRunning) return;
 		this.healthFailures = healthy ? 0 : this.healthFailures + 1;
-		if (this.healthFailures >= 3 && this.isRunning) {
+		if (this.healthFailures >= 3) {
 			console.error(
 				`finalwisp (${this.name}) stopped responding, restarting.`
 			);
 			this.live = false;
 			this.replacing = true;
-			this.process.kill('SIGKILL');
+			child.kill('SIGKILL');
 		}
 	}
 
@@ -308,21 +348,26 @@ export class SupervisedFinalwisp {
 		void this.routeWhenReady(req, socket, head);
 	}
 
+	async waitUntilReady(timeoutMs: number, disconnected = () => false) {
+		const deadline = Date.now() + timeoutMs;
+		while (
+			!this.isRunning &&
+			!this.stopped &&
+			!disconnected() &&
+			Date.now() < deadline
+		)
+			await sleep(100);
+		return this.isRunning;
+	}
+
 	private async routeWhenReady(
 		req: IncomingMessage,
 		socket: Socket,
 		head: Buffer
 	) {
-		const deadline = Date.now() + 10_000;
-		while (
-			!this.isRunning &&
-			!this.stopped &&
-			!socket.destroyed &&
-			Date.now() < deadline
-		)
-			await sleep(100);
+		const ready = await this.waitUntilReady(10_000, () => socket.destroyed);
 		if (socket.destroyed) return;
-		if (this.isRunning) return this.pipe(req, socket, head);
+		if (ready) return this.pipe(req, socket, head);
 		socket.end(
 			'HTTP/1.1 503 Service Unavailable\r\nRetry-After: 2\r\nConnection: close\r\n\r\n'
 		);
@@ -390,7 +435,7 @@ export type FinalwispInstances = Map<string, SupervisedFinalwisp>;
 export async function startFinalwispInstances(): Promise<FinalwispInstances> {
 	if (!finalwispAvailable()) {
 		console.error(
-			'finalwisp is not installed; the proxy cannot open connections. Install it (see FINALWISP.md) or set manageWisp to false and route Wisp with nginx.'
+			'No executable finalwisp found. Set FINALWISP_BIN to the binary path or install it on PATH (see FINALWISP.md). The proxy cannot open connections without a Wisp backend.'
 		);
 		return new Map();
 	}

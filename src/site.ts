@@ -1,5 +1,6 @@
 export interface SiteValues {
 	development?: boolean;
+	managedWisp?: boolean;
 	usingSEO: boolean;
 	showSplash: boolean;
 	disguiseFiles: boolean;
