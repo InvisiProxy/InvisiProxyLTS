@@ -1,28 +1,34 @@
 import { existsSync } from 'node:fs';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import send from 'send';
 import { config, serverUrl } from '../config.ts';
 import {
 	disguiseExtension,
 	entryPointFile,
 	isDevelopment,
-	siteDir,
 	siteUrl,
 } from '../constants.ts';
 import { apiPath, getPathAliases, getAltPrefix } from '../obfuscation/paths.ts';
 import { settingKey } from '../obfuscation/settings.ts';
 import { createAds, type SiteAds, withHead } from './ads.ts';
 import { preloaded404, tryReadFile } from './files.ts';
+import { applyOriginHeaders } from './headers.ts';
 import { loadLanguages, pickLanguage } from './language.ts';
 import { type ClientIp, createLinkDispenser } from './link-dispenser.ts';
 import type { ExternalPages } from './links.ts';
 import { loadRoutes } from './routes.ts';
 import { nonWSRedirect, nonWSResponse, wispPath } from './wisp.ts';
 
-export type SiteHandler = (req: IncomingMessage, res: ServerResponse) => void;
+export type SiteHandler = (
+	req: IncomingMessage,
+	res: ServerResponse
+) => void | Promise<void>;
 
 export interface SiteOptions {
+	root?: URL;
+	prepareAsset?: (file: string) => Promise<void> | undefined;
 	wispRedirect?: string;
 	wispResponse?: string;
 	clientIp?: ClientIp;
@@ -32,11 +38,8 @@ export interface SiteOptions {
 type Disguise = 'pass' | 'loader' | 'modified';
 
 const securityHeaders: [string, string][] = [
-	['Cross-Origin-Opener-Policy', 'same-origin'],
 	['Cross-Origin-Resource-Policy', 'same-origin'],
-	['Origin-Agent-Cluster', '?1'],
 	['Referrer-Policy', 'no-referrer'],
-	['Strict-Transport-Security', 'max-age=31536000; includeSubDomains'],
 	['X-Content-Type-Options', 'nosniff'],
 	['X-DNS-Prefetch-Control', 'off'],
 	['X-Download-Options', 'noopen'],
@@ -57,6 +60,7 @@ const precompressedTypes: Record<string, string> = {
 	js: 'application/javascript; charset=utf-8',
 	mjs: 'application/javascript; charset=utf-8',
 	wasm: 'application/wasm',
+	txt: 'text/plain; charset=utf-8',
 };
 const encodings = [
 	['br', '.br'],
@@ -148,6 +152,7 @@ function applyResponseHooks(
 	res: ServerResponse,
 	development: boolean
 ) {
+	const trustworthyOrigin = applyOriginHeaders(req, res, development);
 	for (const [name, value] of securityHeaders) res.setHeader(name, value);
 	const cookies = (req.headers.cookie || '').split('; ');
 	// Both the per-build cookie names and the plain ones: development
@@ -158,7 +163,10 @@ function applyResponseHooks(
 		'ExperimentalSiteFixes',
 		'AutoSiteFixes',
 	];
-	if (siteFixesNames.some((name) => cookies.includes(`${name}=true`)))
+	if (
+		trustworthyOrigin &&
+		siteFixesNames.some((name) => cookies.includes(`${name}=true`))
+	)
 		res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
 	const historyHide = [settingKey('HistoryHide'), 'HistoryHide']
 		.map((name) => cookies.find((cookie) => cookie.startsWith(`${name}=`)))
@@ -197,13 +205,22 @@ function applyResponseHooks(
 }
 
 export function createSiteHandler({
+	root = siteUrl,
+	prepareAsset,
 	wispRedirect = nonWSRedirect,
 	wispResponse = nonWSResponse,
 	clientIp,
 	// Patreon instances are ad-free.
 	ads = config.patreon === true ? () => undefined : createAds(),
 }: SiteOptions = {}): SiteHandler {
-	const { pages, externalPages } = loadRoutes();
+	const { pages, externalPages } = loadRoutes(root);
+	const directory = fileURLToPath(root);
+	const read = (file: string, isBuffer?: boolean) =>
+		tryReadFile(file, root, isBuffer, root);
+	const serveAsset = (file: string, serve: () => void) => {
+		const ready = prepareAsset?.(file);
+		return ready ? ready.then(serve) : serve();
+	};
 	const base = serverUrl.pathname;
 	const baseRoute = trimSlash(base);
 	const development = isDevelopment();
@@ -214,7 +231,7 @@ export function createSiteHandler({
 	const wispRoute = trimSlash(wispPath());
 	const checkDisguise = disguiseCheck(pages, externalPages);
 	const loaderPage = config.disguiseFiles
-		? tryReadFile('pages/misc/deobf/loader.html', siteUrl, false)
+		? read('pages/misc/deobf/loader.html', false)
 		: '';
 	const serviceWorkers = new Map(
 		['sw.js', 'sw-blacklist.js', 'swv2.js', 'swv2-blacklist.js'].map(
@@ -238,20 +255,22 @@ export function createSiteHandler({
 	const staticDirs = ['assets', 'scram', 'scram3', 'libcurl', 'epoxy'].map(
 		(prefix) => ({
 			prefix: getAltPrefix(prefix, base),
-			root: join(siteDir, prefix),
-			precompressed: prefix !== 'assets' && !development,
+			root: join(directory, prefix),
+			assetPath: prefix,
+			precompressed: !development,
 			vary: prefix !== 'assets',
 		})
 	);
 	const pagesDir = {
 		prefix: base,
-		root: join(siteDir, 'pages'),
+		root: join(directory, 'pages'),
+		assetPath: 'pages',
 		precompressed: false,
 		vary: false,
 	};
 	type StaticDir = typeof pagesDir;
 
-	const languages = loadLanguages();
+	const languages = loadLanguages(root);
 	const languageVary = config.geoLanguage
 		? 'Cookie, Accept-Language, CF-IPCountry'
 		: 'Cookie, Accept-Language';
@@ -272,7 +291,7 @@ export function createSiteHandler({
 		const copy = `locales/${language}/${file}`;
 		return language &&
 			file.endsWith('.html') &&
-			existsSync(new URL(copy, siteUrl))
+			existsSync(new URL(copy, root))
 			? copy
 			: file;
 	};
@@ -280,7 +299,7 @@ export function createSiteHandler({
 	const browsingFile = 'pages/proxnav/scramjet.html';
 
 	const notFound = (res: ServerResponse, language: string) =>
-		reply(res, 404, pageTypes.default, preloaded404(language));
+		reply(res, 404, pageTypes.default, preloaded404(language, root));
 
 	const undisguise = (path: string) =>
 		path.slice(0, path.length - 1 - disguiseExtension.length);
@@ -298,7 +317,12 @@ export function createSiteHandler({
 
 		if (Object.hasOwn(externalPages, name)) {
 			if (modified || fromPath)
-				return reply(res, 404, pageTypes.html, preloaded404(language));
+				return reply(
+					res,
+					404,
+					pageTypes.html,
+					preloaded404(language, root)
+				);
 			const target = externalPages[name];
 			return redirect(
 				res,
@@ -317,12 +341,7 @@ export function createSiteHandler({
 			? pageTypes[disguiseExtension]
 			: pageTypes[extension(file)] || pageTypes.default;
 		if (file === entryPointFile)
-			return reply(
-				res,
-				200,
-				type,
-				withHead(tryReadFile(file, siteUrl), head)
-			);
+			return reply(res, 200, type, withHead(read(file), head));
 		if (fromPath && !file.endsWith('.html')) return notFound(res, language);
 		if (!fromPath && languages.codes.length > 1)
 			res.setHeader('Vary', languageVary);
@@ -336,13 +355,15 @@ export function createSiteHandler({
 			const query = url.includes('?') ? url.slice(url.indexOf('?')) : '';
 			return redirect(res, `${base}${language}/${name}${query}`);
 		}
-		const body = tryReadFile(translated(file, language), siteUrl);
-		reply(
-			res,
-			200,
-			type,
-			file.endsWith('.html') ? withHead(body, head) : body
-		);
+		return serveAsset(file, () => {
+			const body = read(translated(file, language));
+			reply(
+				res,
+				200,
+				type,
+				file.endsWith('.html') ? withHead(body, head) : body
+			);
+		});
 	}
 
 	function serveStatic(
@@ -368,7 +389,8 @@ export function createSiteHandler({
 			stream.on('headers', () => {
 				if (type) res.setHeader('Content-Type', type);
 				if (encoding) res.setHeader('Content-Encoding', encoding[0]);
-				if (dir.vary) res.setHeader('Vary', 'Accept-Encoding');
+				if (dir.vary || encoding)
+					res.setHeader('Vary', 'Accept-Encoding');
 			});
 			stream.on('directory', () => notFound(res, language));
 			stream.on('error', () =>
@@ -378,7 +400,7 @@ export function createSiteHandler({
 			);
 			stream.pipe(res);
 		};
-		attempt(0);
+		return serveAsset(`${dir.assetPath}/${decode(file)}`, () => attempt(0));
 	}
 
 	return (req, res) => {
@@ -479,11 +501,8 @@ export function createSiteHandler({
 		const serviceWorker = serviceWorkers.get(path);
 		if (serviceWorker !== undefined) {
 			res.setHeader('Service-Worker-Allowed', base);
-			return reply(
-				res,
-				200,
-				'application/javascript',
-				tryReadFile(serviceWorker, siteUrl)
+			return serveAsset(serviceWorker, () =>
+				reply(res, 200, 'application/javascript', read(serviceWorker))
 			);
 		}
 
@@ -516,7 +535,7 @@ export function createSiteHandler({
 		const dir =
 			staticDirs.find((dir) => path.startsWith(dir.prefix)) || pagesDir;
 		const file = path.slice(dir.prefix.length);
-		serveStatic(
+		return serveStatic(
 			req,
 			res,
 			dir,

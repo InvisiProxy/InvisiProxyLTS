@@ -293,3 +293,126 @@
 .browse-presets {
 	margin-top: 12px;
 }
+
+.add-custom-app {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	width: 160px;
+	margin: 0 auto 18px;
+	padding: 12px;
+	border: 1px dashed var(--nord3);
+	border-radius: 5px;
+	background: var(--nord0);
+	color: var(--nord4);
+	font-family: "Figtree", "Figtree Fallback", sans-serif;
+	font-size: 14px;
+	font-weight: 300;
+	cursor: pointer;
+	transition:
+		background-color 180ms ease,
+		border-color 180ms ease;
+}
+
+.add-custom-app:hover {
+	border-color: var(--nord17);
+}
+
+.glist > .app-card.app-card-custom {
+	position: relative;
+	padding: 20px 14px;
+}
+
+.app-card-custom .app-card-open {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 20px;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.app-card-custom .app-card-remove {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	width: 22px;
+	height: 22px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--nord3);
+	color: var(--nord6);
+	font-size: 14px;
+	line-height: 1;
+	cursor: pointer;
+	opacity: 0;
+	transition: opacity 180ms ease;
+}
+
+.app-card-custom .app-card-remove:focus-visible {
+	opacity: 1;
+}
+
+.glist > .app-card.app-card-custom:hover .app-card-remove {
+	opacity: 1;
+}
+
+.custom-app-dialog {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+}
+
+.custom-app-dialog::backdrop {
+	background: rgba(0, 0, 0, 0.6);
+	backdrop-filter: blur(4px);
+}
+
+.custom-app-dialog .settings-content {
+	width: min(460px, calc(100vw - 32px));
+	margin: 0;
+}
+
+.custom-app-actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+}
+
+.custom-app-actions .link-button {
+	padding: 10px 18px;
+	border: 1px solid var(--nord3);
+	border-radius: 10px;
+	transition:
+		background-color 180ms ease,
+		border-color 180ms ease;
+}
+
+.custom-app-actions .link-button:hover {
+	border-color: var(--nord17);
+}
+
+.custom-app-actions #custom-app-save {
+	border-color: transparent;
+	background: #d5484f;
+	color: #fff;
+}
+
+.custom-app-error {
+	color: #ff5861;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.app-card-custom .app-card-remove,
+	.custom-app-actions .link-button {
+		transition: none;
+	}
+}

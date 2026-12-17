@@ -45,6 +45,10 @@ import {
   selectedScramjetVersion,
 } from '../../../src/browser/scramjet-version.ts';
 import {
+  createRammerheadEngine,
+  selectedProxyEngine,
+} from '../../../src/browser/rammerhead.ts';
+import {
   CACHE_NAME,
   createHttpCachePlugin,
 } from '../../../src/browser/scramjet-plugins/http-cache-plugin.ts';
@@ -52,7 +56,6 @@ import { createUrlWatcherPlugin } from '../../../src/browser/scramjet-plugins/ur
 import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plugins/catch-escaped-links.ts';
 (() => {
   const swScope = route("/"),
-    swAllowedHostnames = ['localhost', '127.0.0.1'],
     // Regional/Tor proxies are configured server-side (src/server/wisp.ts).
     // The client only selects the matching Wisp endpoint.
     regions = proxyRegions(values.patreon),
@@ -100,6 +103,7 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
   const loadScript = (src) =>
     new Promise((resolve, reject) => {
       const script = document.createElement('script');
+      script.async = false;
       script.src = src;
       script.onload = resolve;
       script.onerror = () => reject(new Error(`Failed to load ${src}`));
@@ -113,56 +117,37 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
   const getSWRoute = () =>
     route(readStorage('HideAds') !== false ? paths.swAds : paths.sw);
 
-  const unregisterStaleSWs = async () => {
-    const expected = new URL(getSWRoute(), location.origin).pathname;
-    for (const registration of await navigator.serviceWorker.getRegistrations()) {
-      const active = registration.active;
-      if (active && new URL(active.scriptURL).pathname !== expected)
-        await registration.unregister();
-    }
-  };
-
   const registerScramjetSW = async () => {
-    if (!navigator.serviceWorker) {
-      if (
-        location.protocol !== 'https:' &&
-        !swAllowedHostnames.includes(location.hostname)
-      )
-        throw new Error('Service workers cannot be registered without https.');
-      throw new Error("Your browser doesn't support service workers.");
-    }
-
-    await unregisterStaleSWs();
-
     const sw = getSWRoute();
+    const expected = new URL(sw, location.origin).href;
     console.log('Registering Scramjet service worker:', sw);
-    const registration = await navigator.serviceWorker.register(sw, {
+    const workers = navigator.serviceWorker;
+    const registration = await workers.register(sw, {
       scope: swScope,
     });
 
-    await navigator.serviceWorker.ready;
-    if (!navigator.serviceWorker.controller) {
-      await new Promise((resolve) => {
-        let timer;
-        const onChange = () => {
-          clearTimeout(timer);
-          navigator.serviceWorker.removeEventListener(
-            'controllerchange',
-            onChange
-          );
-          resolve();
-        };
-        navigator.serviceWorker.addEventListener(
-          'controllerchange',
-          onChange,
-          { once: true }
-        );
-        timer = setTimeout(onChange, 5000);
-        if (navigator.serviceWorker.controller) onChange();
-      });
-    }
-
-    return registration;
+    return new Promise((resolve, reject) => {
+      const cleanup = () => {
+        clearTimeout(timer);
+        workers.removeEventListener('controllerchange', onChange);
+      };
+      const onChange = () => {
+        const worker = workers.controller;
+        if (worker?.scriptURL === expected) {
+          cleanup();
+          resolve(worker);
+        }
+      };
+      const timer = setTimeout(() => {
+        cleanup();
+        const worker = registration.active;
+        if (worker?.scriptURL === expected && worker.state === 'activated')
+          resolve(worker);
+        else reject(new Error('The selected service worker did not activate.'));
+      }, 5000);
+      workers.addEventListener('controllerchange', onChange);
+      onChange();
+    });
   };
 
   const clearHttpCache = async () => {
@@ -173,7 +158,16 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
   };
 
   /** @returns {Promise<import("@mercuryworkshop/proxy-transports").ProxyTransport>} */
-  const buildScramjetTransport = (options) => openTransport(transportUrl, options.wisp);
+  const buildTransport = (options) => openTransport(transportUrl, options.wisp);
+
+  let iconTransport;
+  const getIconTransport = () => {
+    iconTransport ??= buildTransport(getTransportOptions()).catch((error) => {
+      iconTransport = undefined;
+      throw error;
+    });
+    return iconTransport;
+  };
 
   const buildSearchUrlGuardPlugin = () =>
     new (class extends $scramjetController.ManagedPlugin {
@@ -422,39 +416,74 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
     return plugins;
   };
 
-  // Load the chosen scramjet version as classic scripts (the controller
-  // bundle assigns its global with a top-level var, which a module import
-  // would scope away), then wire the controller.
+  const publishEngine = (engine, createHiddenFrame = engine.createFrame) => {
+    let frame = null;
+    if (!document.getElementById('tab-frames')) {
+      const hidden = document.createElement('iframe');
+      hidden.setAttribute('aria-hidden', 'true');
+      hidden.tabIndex = -1;
+      hidden.style.cssText =
+        'position:fixed;width:0;height:0;border:0;visibility:hidden;pointer-events:none;';
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      host.attachShadow({ mode: 'closed' }).appendChild(hidden);
+      frame = createHiddenFrame(hidden);
+    }
+    window.$invisiScramjet = { ...engine, frame, ready: true };
+    window.dispatchEvent(new Event('s-ready'));
+  };
+
   const initialize = async () => {
     try {
       if (window.$invisiScramjet?.ready) {
         window.dispatchEvent(new Event('s-ready'));
         return;
       }
-      await loadScript(paths.core);
-      await loadScript(paths.api);
+      if (selectedProxyEngine(readStorage('ProxyEngine')) === 'rammerhead') {
+        const rammerhead = await createRammerheadEngine(localStorage, values.storageNamespace);
+        if (rammerhead) {
+          console.log('Using Rammerhead');
+          publishEngine({ ...rammerhead, getTransport: getIconTransport });
+          return;
+        }
+      }
+      if (!window.isSecureContext)
+        throw new Error(
+          'Open this site over trusted HTTPS, or use http://localhost for local development.'
+        );
+      if (!navigator.serviceWorker)
+        throw new Error('Service workers are unavailable in this browser.');
       console.log(`Using ${versionName === 'v3' ? 'Scramjet 3.0.0-alpha' : 'Scramjet 2.1.0'} (Version setting)`);
+
+      const transportOptions = getTransportOptions();
+      console.log('Using endpoint:', transportOptions.wisp);
+      console.log('Transport mode:', transportUrl);
+
+      if (
+        values.development &&
+        values.managedWisp &&
+        transportOptions.wisp.startsWith(wispBase)
+      ) {
+        const response = await fetch(transportOptions.wisp.replace(/^ws/, 'http'), {
+          method: 'HEAD',
+        });
+        if (!response.ok)
+          throw new Error('Local Wisp is unavailable. Check FINALWISP_BIN and the dev server log.');
+      }
+
+      // Classic scripts publish the Scramjet globals and run core before API.
+      const [serviceworker, transport] = await Promise.all([
+        registerScramjetSW(),
+        buildTransport(transportOptions),
+        Promise.all([loadScript(paths.core), loadScript(paths.api)]),
+        clearHttpCache(),
+      ]);
       HttpCachePlugin = createHttpCachePlugin($scramjetController.ManagedPlugin);
       UrlWatcherPlugin = createUrlWatcherPlugin($scramjetController.ManagedPlugin);
       CatchEscapedLinksPlugin = createCatchEscapedLinksPlugin(
         $scramjetController.ManagedPlugin,
         $scramjet.ScramjetHeaders
       );
-
-      const transportOptions = getTransportOptions();
-      console.log('Using endpoint:', transportOptions.wisp);
-      console.log('Transport mode:', transportUrl);
-
-      const [registration, transport] = await Promise.all([
-        registerScramjetSW(),
-        buildScramjetTransport(transportOptions),
-        clearHttpCache(),
-      ]);
-
-      const serviceworker =
-        navigator.serviceWorker.controller ?? registration.active;
-      if (!serviceworker)
-        throw new Error('No service worker available for Scramjet controller');
 
       const { Controller } = $scramjetController;
       const { defaultConfig } = $scramjet;
@@ -494,28 +523,21 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
       }
       console.log('Scramjet controller initialized');
 
-      const createFrame = (element, onUrl) =>
-        controller.createFrame(element, { plugins: buildFramePlugins(onUrl) });
-      let frame = null;
-      if (!document.getElementById('tab-frames')) {
-        const hidden = document.createElement('iframe');
-        hidden.setAttribute('aria-hidden', 'true');
-        hidden.tabIndex = -1;
-        hidden.style.cssText =
-          'position:fixed;width:0;height:0;border:0;visibility:hidden;pointer-events:none;';
-        const host = document.createElement('div');
-        document.body.appendChild(host);
-        host.attachShadow({ mode: 'closed' }).appendChild(hidden);
-        frame = controller.createFrame(hidden);
-      }
-
-      window.$invisiScramjet = { controller, frame, createFrame, ready: true };
-      window.dispatchEvent(new Event('s-ready'));
-    } catch (err) {
-      console.error(
-        'Scramjet initialization failed',
-        err
+      publishEngine(
+        {
+          engine: 'scramjet',
+          controller,
+          createFrame: (element, onUrl) =>
+            controller.createFrame(element, { plugins: buildFramePlugins(onUrl) }),
+          getTransport: () => transport,
+        },
+        (element) => controller.createFrame(element)
       );
+    } catch (err) {
+      if (window.isSecureContext)
+        console.error('Scramjet initialization failed', err);
+      else
+        console.warn(err.message);
       window.$invisiScramjetError = err;
       window.dispatchEvent(new CustomEvent('s-error', { detail: err }));
     }
@@ -526,7 +548,6 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
       if (window.$invisiScramjet?.ready) initialize();
     });
   } else {
-    fetch(paths.wasm).catch(() => {});
     window.$invisiScramjetInitializing = initialize().finally(() => {
       delete window.$invisiScramjetInitializing;
     });

@@ -12,7 +12,9 @@ import AntiExfil from '../components/AntiExfil.tsx';
 import Header from '../components/Header.tsx';
 import Documentation from '../components/Documentation.tsx';
 import Footer from '../components/Footer.tsx';
+import HeroPanel from '../components/HeroPanel.tsx';
 import Placements from '../components/Placements.tsx';
+import SocialMeta from '../components/SocialMeta.tsx';
 
 export default function DocumentationPage() {
 	return (
@@ -23,15 +25,9 @@ export default function DocumentationPage() {
 				<Header />
 			</div>
 			<div id="background" class="fullwidth"></div>
-			<div id="mainbody" class="box-hero">
-				<div id="documentation" class="hero-grid-container">
-					<div class="box-hero">
-						<div class="box-noflex">
-							<Documentation />
-						</div>
-					</div>
-				</div>
-			</div>
+			<HeroPanel>
+				<Documentation />
+			</HeroPanel>
 			<Placements />
 			<div id="footer" class="fullwidth">
 				<Footer />
@@ -99,47 +95,11 @@ export function Head() {
 					name="description"
 					content={translate('docs.meta.description')}
 				/>
-				<meta property="og:site_name" content="InvisiProxy LTS" />
-				<meta
-					property="og:title"
-					content={translate('docs.meta.title')}
-				/>
-				<meta property="og:type" content="website" />
-				<meta
-					property="og:description"
-					content={translate('docs.meta.social')}
-				/>
 			</SEO>
-			<meta property="og:image" content={route('assets/img/hero.webp')} />
-			<meta
-				property="og:image:secure_url"
-				content={route('assets/img/hero.webp')}
+			<SocialMeta
+				title={translate('docs.meta.title')}
+				description={translate('docs.meta.social')}
 			/>
-			<SEO>
-				<meta
-					property="og:image:alt"
-					content={translate('common.logoAlt')}
-				/>
-				<meta name="twitter:card" content="summary_large_image" />
-				<meta name="twitter:site" content="@titaniumnetdev" />
-				<meta name="twitter:creator" content="@titaniumnetdev" />
-				<meta
-					name="twitter:title"
-					content={translate('docs.meta.title')}
-				/>
-				<meta
-					name="twitter:description"
-					content={translate('docs.meta.social')}
-				/>
-				<meta
-					name="twitter:image"
-					content={route('assets/img/hero.webp')}
-				/>
-				<meta
-					name="twitter:image:alt"
-					content={translate('common.logoAlt')}
-				/>
-			</SEO>
 			<HeadContent />
 			<ParticlesScript />
 			<PageScripts />

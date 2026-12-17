@@ -10,6 +10,7 @@ import {
 } from './finalwisp.ts';
 import { startDlpcc, withDlpcc } from './dlpcc.ts';
 import { createSiteHandler } from './handler.ts';
+import { startRammerhead } from './rammerhead.ts';
 import { fromOwnSite, wispRegion } from './wisp.ts';
 
 // manageWisp (default): this process runs the finalwisp instances. The
@@ -20,17 +21,20 @@ const wisps: FinalwispInstances = manageWisp
 	: new Map();
 
 let relay: Relay | null = null;
-const server = createServer(withDlpcc(() => relay, createSiteHandler())).on(
-	'upgrade',
-	(req, socket, head) => {
-		const region = wispRegion(req.url);
-		if (socket instanceof Socket && region !== null && fromOwnSite(req)) {
-			const wisp = wisps.get(region);
-			if (wisp) return wisp.route(req, socket, head);
-		}
-		socket.destroy();
+const rammerhead = startRammerhead();
+const site = withDlpcc(() => relay, createSiteHandler());
+const server = createServer((req, res) => {
+	if (rammerhead.handle(req, res)) return;
+	site(req, res);
+}).on('upgrade', (req, socket, head) => {
+	if (rammerhead.handleUpgrade(req, socket, head)) return;
+	const region = wispRegion(req.url);
+	if (socket instanceof Socket && region !== null && fromOwnSite(req)) {
+		const wisp = wisps.get(region);
+		if (wisp) return wisp.route(req, socket, head);
 	}
-);
+	socket.destroy();
+});
 
 let shuttingDown = false;
 const stopServer = async () => {
@@ -38,6 +42,7 @@ const stopServer = async () => {
 	shuttingDown = true;
 	server.close();
 	await Promise.all([stopFinalwispInstances(wisps), relay?.stop()]);
+	rammerhead.close();
 	server.closeAllConnections();
 	process.exit(0);
 };

@@ -2,6 +2,7 @@ import { route, translate, Translation, values } from '../document-helpers.tsx';
 import { settingKey } from '../../obfuscation/settings.ts';
 import {
 	AddressField,
+	EngineSelect,
 	SettingToggle,
 	TransportSelect,
 	VersionSelect,
@@ -45,6 +46,10 @@ export default function ProxySettings() {
 						<TransportSelect
 							id="browsing-transport"
 							containerId="browsing-transport-setting"
+						/>
+						<EngineSelect
+							id="browsing-engine"
+							containerId="browsing-engine-setting"
 						/>
 						<VersionSelect
 							id="browsing-version"

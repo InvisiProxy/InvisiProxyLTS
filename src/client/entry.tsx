@@ -17,10 +17,16 @@ export function pageRoutes(): Record<string, string> {
 	);
 }
 
-export function renderDocuments(context: SiteValues) {
+export function renderDocuments(
+	context: SiteValues,
+	paths?: readonly string[]
+) {
 	setSiteValues({ ...context, pageNames: Object.keys(pageRoutes()) });
+	const definitions = Object.entries(pageDefinitions).filter(
+		([path]) => !paths || paths.includes(path)
+	);
 	const documents = Object.fromEntries(
-		Object.entries(pageDefinitions).map(([path, definition]) => [
+		definitions.map(([path, definition]) => [
 			path,
 			maskDocument(
 				'<!doctype html>\n' +

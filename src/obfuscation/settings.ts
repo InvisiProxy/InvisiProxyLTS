@@ -1,5 +1,4 @@
-import { config } from '../config.ts';
-import { isDevelopment } from '../constants.ts';
+import { obfuscationEnabled } from '../config.ts';
 import {
 	generatedNames,
 	obfuscationState,
@@ -27,6 +26,7 @@ const settingKeys = [
 	'Icon',
 	'Language',
 	'LaunchType',
+	'ProxyEngine',
 	'ProxyVersion',
 	'RandomizeFingerprint',
 	'Sandbox',
@@ -59,17 +59,19 @@ const settingKeys = [
 const storageKeyParts = [
 	'app-icon',
 	'bookmarks',
+	'custom-apps',
 	'frame-url',
 	'icon-cache',
 	'loader-key',
 	'open-url',
+	'rammerhead-session',
 	'tabs',
 ];
 
 export function settingTokens(): Record<string, string> {
 	// Development serves unobfuscated scripts, so the plain names stay in
 	// sync with everything the dev client sends; SEO builds keep them too.
-	if (config.usingSEO || isDevelopment()) return {};
+	if (!obfuscationEnabled()) return {};
 	const state = obfuscationState();
 	// Extends an existing mapping instead of regenerating it, so settings
 	// keys keep their names across builds (users keep their settings) and
@@ -99,7 +101,7 @@ export function settingKey(key: string): string {
 // generateBundle; the minified output may carry \x-escaped copies, so the
 // escaped spellings are matched too.
 export function scrubSettingKeys(source: string): string {
-	if (config.usingSEO) return source;
+	if (!obfuscationEnabled()) return source;
 	const tokens = settingTokens();
 	for (const key of settingKeys) {
 		const token = tokens[key];
@@ -135,7 +137,7 @@ function escapeSpelling(word: string): string {
 
 // Swaps the `-<part>` storage name suffixes wherever a key is assembled.
 export function scrubStorageKeys(source: string): string {
-	if (config.usingSEO) return source;
+	if (!obfuscationEnabled()) return source;
 	const tokens = settingTokens();
 	for (const part of storageKeyParts)
 		source = source.replaceAll(`-${part}`, `-${tokens[part]}`);

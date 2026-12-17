@@ -1,6 +1,11 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { config, dlpccEnabled, serverUrl } from '../config.ts';
+import {
+	config,
+	dlpccEnabled,
+	obfuscationEnabled,
+	serverUrl,
+} from '../config.ts';
 import { isDevelopment, siteDir, stagingDir } from '../constants.ts';
 import data from '../data.json' with { type: 'json' };
 import { fontCipher } from '../obfuscation/fonts.ts';
@@ -94,14 +99,19 @@ function codecKey(): string {
 	).join('');
 }
 
+const proxyCodecKey = codecKey();
+
 export const buildValues: SiteValues = {
 	get development() {
 		return isDevelopment();
 	},
+	managedWisp: config.manageWisp !== false,
 	usingSEO: config.usingSEO,
 	showSplash: config.showSplash,
 	disguiseFiles: config.disguiseFiles,
-	inlineAssets: config.disguiseFiles && config.minifyScripts,
+	get inlineAssets() {
+		return !isDevelopment() && config.disguiseFiles && config.minifyScripts;
+	},
 	basePath: serverUrl.pathname,
 	get aliases() {
 		return getPathAliases();
@@ -122,7 +132,9 @@ export const buildValues: SiteValues = {
 	cacheBust: {},
 	version: String(data.version),
 	cacheKey: crypto.getRandomValues(new Uint32Array(1))[0],
-	proxyCodecKey: codecKey(),
+	get proxyCodecKey() {
+		return obfuscationEnabled() ? proxyCodecKey : '';
+	},
 	honeypot: buildHoneypot(),
 	cloakTypes: {
 		none: config.usingSEO ? 'none' : randomToken(),

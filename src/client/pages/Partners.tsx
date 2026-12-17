@@ -14,7 +14,6 @@ import {
 	PageDescription,
 } from '../components/HeadScripts.tsx';
 import HeadContent from '../components/HeadContent.tsx';
-import ProxyPreloads from '../components/ProxyPreloads.tsx';
 import AntiExfil from '../components/AntiExfil.tsx';
 import Header from '../components/Header.tsx';
 import ProxySettings from '../components/ProxySettings.tsx';
@@ -86,7 +85,6 @@ export function Head() {
 				)}
 			</title>
 			<PageDescription />
-			<ProxyPreloads />
 			<HeadContent />
 			<ScramjetScripts />
 			<RegisterServiceWorkerScript />

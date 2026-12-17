@@ -19,7 +19,7 @@ allowBuilds:
   '@tsparticles/engine': false
   '@fortawesome/fontawesome-free': false
 
-updateConfig:
-  ignoreDependencies:
+update:
+  ignoreDeps:
     - '@fortawesome/fontawesome-free'
     - aos

@@ -12,8 +12,8 @@ export interface Languages {
 }
 
 // Written by the build from locales (see src/build/locales.ts).
-export function loadLanguages(): Languages {
-	const file = new URL(localesFile, siteUrl);
+export function loadLanguages(root = siteUrl): Languages {
+	const file = new URL(localesFile, root);
 	if (!existsSync(file))
 		return { default: 'en', codes: ['en'], countries: {} };
 	const manifest: LocaleManifest = JSON.parse(readFileSync(file, 'utf8'));

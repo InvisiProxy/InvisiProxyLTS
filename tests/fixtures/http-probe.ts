@@ -56,6 +56,31 @@ try {
 
 	const root = await app.inject(base);
 	assert.equal(root.statusCode, 200);
+	assert.equal(root.headers['cross-origin-opener-policy'], 'same-origin');
+	assert.equal(root.headers['origin-agent-cluster'], '?1');
+	assert.equal(root.headers['strict-transport-security'], undefined);
+	const customHost = {
+		url: base,
+		headers: { host: 'rin-dev:8080', cookie: 'ExperimentalSiteFixes=true' },
+	};
+	const insecure = await app.inject(customHost);
+	assert.equal(insecure.headers['cross-origin-opener-policy'], undefined);
+	assert.equal(insecure.headers['origin-agent-cluster'], undefined);
+	assert.equal(insecure.headers['cross-origin-embedder-policy'], undefined);
+	const secure = await app.inject({
+		...customHost,
+		headers: { ...customHost.headers, 'x-forwarded-proto': 'https' },
+	});
+	assert.equal(secure.headers['cross-origin-opener-policy'], 'same-origin');
+	assert.equal(secure.headers['origin-agent-cluster'], '?1');
+	assert.equal(
+		secure.headers['cross-origin-embedder-policy'],
+		'credentialless'
+	);
+	assert.match(
+		String(secure.headers['strict-transport-security']),
+		/max-age=/
+	);
 	await serves(
 		root.rawPayload,
 		config.disguiseFiles ? 'pages/misc/deobf/entry-point.html' : home

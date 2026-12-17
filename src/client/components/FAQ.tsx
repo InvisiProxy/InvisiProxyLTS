@@ -11,14 +11,11 @@ export default function FAQ() {
 				<h1>{translate('faq.title')}</h1>
 			</div>
 			<div class="faq-box">
-				<div
-					id="faq-search-root"
-					data-placeholder={translate('faq.search')}
-					data-label={translate('faq.searchLabel')}
-				>
+				<div id="faq-search-root">
 					<input
 						class="faq-search"
-						type="text"
+						type="search"
+						aria-label={translate('faq.searchLabel')}
 						autocomplete="off"
 						spellcheck="false"
 						placeholder={translate('faq.search')}
