@@ -16,6 +16,11 @@ import { developmentEnv } from '../constants.ts';
 import type { FinalwispInstances } from '../server/finalwisp.ts';
 import { applyOriginHeaders } from '../server/headers.ts';
 import type { SiteHandler } from '../server/handler.ts';
+import {
+	isRammerheadPath,
+	type RammerheadServer,
+	startRammerhead,
+} from '../server/rammerhead.ts';
 import { developmentAssets } from './dev-assets.ts';
 import type { LoadRenderer } from './render.ts';
 
@@ -112,6 +117,22 @@ export function siteDevPlugin(): Plugin {
 			const outDir = mkdtempSync(outputPrefix);
 			const root = pathToFileURL(outDir + sep);
 			const wispReady = attachFinalwisp(server);
+			let rammerhead: RammerheadServer | undefined;
+			const getRammerhead = (url: string | undefined) => {
+				if (!isRammerheadPath(url)) return;
+				rammerhead ??= startRammerhead();
+				return rammerhead;
+			};
+			const upgrade = (
+				req: IncomingMessage,
+				socket: Socket,
+				head: Buffer
+			) => {
+				const proxy = getRammerhead(req.url);
+				if (proxy && !proxy.handleUpgrade(req, socket, head))
+					socket.destroy();
+			};
+			server.httpServer?.on('upgrade', upgrade);
 			const load: LoadRenderer = () =>
 				server.ssrLoadModule(
 					'/src/client/entry.tsx'
@@ -164,6 +185,7 @@ export function siteDevPlugin(): Plugin {
 			};
 
 			server.middlewares.use((req, res, next) => {
+				if (getRammerhead(req.url)?.handle(req, res)) return;
 				if (viteInternal.test(req.url || '')) {
 					applyOriginHeaders(req, res, true);
 					return next();
@@ -202,6 +224,8 @@ export function siteDevPlugin(): Plugin {
 				closing = true;
 				clearTimeout(timer);
 				server.watcher.off('all', onChange);
+				server.httpServer?.off('upgrade', upgrade);
+				rammerhead?.close();
 				await Promise.allSettled([
 					handler ?? documents,
 					assets.close(),

@@ -1,6 +1,5 @@
 import { values, route, cipherText, homoglyphText } from 'build:invisiproxy';
 import { proxiedFrameUrl } from '../../../src/browser/frame-url.ts';
-import { selectedProxyEngine } from '../../../src/browser/rammerhead.ts';
 import { autoSiteFixes } from '../../../src/browser/site-fixes.ts';
 import {
   maxTabs,
@@ -43,8 +42,6 @@ import {
       return undefined;
     }
   };
-  const engine = selectedProxyEngine(setting('ProxyEngine'));
-
   const byId = (id) => document.getElementById(id);
   const loaderDismiss = () => loader?.getElementsByClassName('loader-dismiss')[0];
   const closedRoot = (host, sheet, ...children) => {
@@ -171,7 +168,7 @@ import {
   };
 
   const retryError = (tab, doc) => {
-    if (engine === 'rammerhead') return false;
+    if (bundle.engine === 'rammerhead') return false;
     const failed = doc.head?.querySelector("meta[itemprop='http-status'][content='404']");
     if (!failed) {
       tab.errors = 0;
@@ -230,7 +227,7 @@ import {
   };
 
   const isolateFor = (url) => {
-    if (engine === 'rammerhead') return false;
+    if (bundle.engine === 'rammerhead') return false;
     if (
       crossOriginIsolated ||
       !autoSiteFixes(url) ||
@@ -330,8 +327,8 @@ import {
   const closeTab = (tab) => {
     const index = tabs.indexOf(tab);
     tabs.splice(index, 1);
-    const frames = bundle.controller.frames;
-    if (frames.includes(tab.frame)) frames.splice(frames.indexOf(tab.frame), 1);
+    const frames = bundle.controller?.frames;
+    if (frames?.includes(tab.frame)) frames.splice(frames.indexOf(tab.frame), 1);
     tab.iframe.remove();
     tab.chip.remove();
     if (tab === active) {
@@ -424,7 +421,7 @@ import {
 
   const traverse = (back) => {
     if (!active) return;
-    if (engine === 'rammerhead')
+    if (bundle.engine === 'rammerhead')
       return back ? active.frame.back() : active.frame.forward();
     const navigation = navigationOf(active);
     if (!navigation) return back ? active.frame.back() : active.frame.forward();

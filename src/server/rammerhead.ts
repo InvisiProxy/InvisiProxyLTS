@@ -90,8 +90,6 @@ interface RammerheadModule {
 	generateId: () => string;
 }
 
-const rammerhead = require('rammerhead') as RammerheadModule;
-
 const servicePaths = new Set([
 	'/api/dictionary',
 	'/deletesession',
@@ -112,7 +110,7 @@ const servicePaths = new Set([
 
 const sessionSegment = /^[a-z0-9]{32}(?:[!*][^/]*)?$/i;
 
-function isRammerheadPath(url: string | undefined): boolean {
+export function isRammerheadPath(url: string | undefined): boolean {
 	const path = (url ?? '/').split(/[?#]/, 1)[0];
 	if (servicePaths.has(path)) return true;
 	if (path.startsWith('/api/cloudflare-bulldozer')) return true;
@@ -122,6 +120,15 @@ function isRammerheadPath(url: string | undefined): boolean {
 
 const firstHeader = (value: string | string[] | undefined) =>
 	(Array.isArray(value) ? value[0] : value)?.split(',')[0].trim() ?? '';
+
+function normalizeHttp2Headers(req: IncomingMessage) {
+	if (req.httpVersionMajor !== 2) return;
+	const headers = Object.fromEntries(
+		Object.entries(req.headers).filter(([name]) => !name.startsWith(':'))
+	);
+	headers.host ??= req.headers[':authority'];
+	Object.defineProperty(req, 'headers', { value: headers, writable: true });
+}
 
 function protocolFor(req: IncomingMessage): string {
 	const forwarded = firstHeader(req.headers['x-forwarded-proto']);
@@ -140,7 +147,7 @@ function serverInfo(req: IncomingMessage): RammerheadServerInfo {
 	let hostname = host;
 	let port = protocol === 'https:' ? 443 : 80;
 	try {
-		const parsed = new URL(`http://${host}`);
+		const parsed = new URL(`${protocol}//${host}`);
 		hostname = parsed.hostname;
 		if (parsed.port) port = Number(parsed.port);
 	} catch {}
@@ -179,6 +186,7 @@ export interface RammerheadServer {
 }
 
 export function startRammerhead(): RammerheadServer {
+	const rammerhead = require('rammerhead') as RammerheadModule;
 	const logger = new rammerhead.RammerheadLogging({
 		logLevel: 'warn',
 		generatePrefix: (level) => `[Rammerhead] [${level.toUpperCase()}] `,
@@ -200,6 +208,15 @@ export function startRammerhead(): RammerheadServer {
 	});
 
 	proxy.rewriteServerHeaders['x-frame-options'] = null;
+	for (const header of [
+		'connection',
+		'keep-alive',
+		'proxy-connection',
+		'te',
+		'transfer-encoding',
+		'upgrade',
+	])
+		proxy.rewriteServerHeaders[header] = null;
 
 	const rewriteServerInfo = proxy._rewriteServerInfo.bind(proxy);
 	proxy._rewriteServerInfo = (req) => ({
@@ -250,6 +267,7 @@ export function startRammerhead(): RammerheadServer {
 	return {
 		handle(req, res) {
 			if (!isRammerheadPath(req.url)) return false;
+			normalizeHttp2Headers(req);
 			return dispatch(proxy.server1, 'request', req, res);
 		},
 		handleUpgrade(req, socket, head) {

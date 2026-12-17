@@ -282,18 +282,10 @@ export function createRammerheadFrame(
 	};
 }
 
-interface EngineBundle {
-	createFrame: (
-		element: HTMLIFrameElement,
-		onUrl?: (url: string) => void
-	) => unknown;
-}
-
-export async function installRammerheadEngine(
-	bundle: EngineBundle,
+export async function createRammerheadEngine(
 	storage: Storage,
 	namespace: string
-): Promise<boolean> {
+) {
 	let session: RammerheadSession;
 	try {
 		session = await ensureRammerheadSession(storage, namespace);
@@ -302,9 +294,13 @@ export async function installRammerheadEngine(
 			'Rammerhead is unavailable. Falling back to Scramjet.',
 			error
 		);
-		return false;
+		return null;
 	}
-	bundle.createFrame = (element, onUrl) =>
-		createRammerheadFrame(element, session, onUrl);
-	return true;
+	return {
+		engine: 'rammerhead' as const,
+		createFrame: (
+			element: HTMLIFrameElement,
+			onUrl?: (url: string) => void
+		) => createRammerheadFrame(element, session, onUrl),
+	};
 }

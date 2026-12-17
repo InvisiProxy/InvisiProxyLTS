@@ -357,7 +357,7 @@ const preparePage = () => {
 
     try {
       await window.$invisiScramjetInitializing;
-      const transport = window.$invisiScramjet?.controller.transport;
+      const transport = await window.$invisiScramjet?.getTransport();
       if (!transport) return;
       const client = new BareCompatibleClient(transport);
       const siteUrl = new URL(destination);

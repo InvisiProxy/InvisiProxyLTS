@@ -45,7 +45,7 @@ import {
   selectedScramjetVersion,
 } from '../../../src/browser/scramjet-version.ts';
 import {
-  installRammerheadEngine,
+  createRammerheadEngine,
   selectedProxyEngine,
 } from '../../../src/browser/rammerhead.ts';
 import {
@@ -158,7 +158,16 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
   };
 
   /** @returns {Promise<import("@mercuryworkshop/proxy-transports").ProxyTransport>} */
-  const buildScramjetTransport = (options) => openTransport(transportUrl, options.wisp);
+  const buildTransport = (options) => openTransport(transportUrl, options.wisp);
+
+  let iconTransport;
+  const getIconTransport = () => {
+    iconTransport ??= buildTransport(getTransportOptions()).catch((error) => {
+      iconTransport = undefined;
+      throw error;
+    });
+    return iconTransport;
+  };
 
   const buildSearchUrlGuardPlugin = () =>
     new (class extends $scramjetController.ManagedPlugin {
@@ -407,17 +416,36 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
     return plugins;
   };
 
-  const rammerheadSelected = () =>
-    selectedProxyEngine(readStorage('ProxyEngine')) === 'rammerhead';
+  const publishEngine = (engine, createHiddenFrame = engine.createFrame) => {
+    let frame = null;
+    if (!document.getElementById('tab-frames')) {
+      const hidden = document.createElement('iframe');
+      hidden.setAttribute('aria-hidden', 'true');
+      hidden.tabIndex = -1;
+      hidden.style.cssText =
+        'position:fixed;width:0;height:0;border:0;visibility:hidden;pointer-events:none;';
+      const host = document.createElement('div');
+      document.body.appendChild(host);
+      host.attachShadow({ mode: 'closed' }).appendChild(hidden);
+      frame = createHiddenFrame(hidden);
+    }
+    window.$invisiScramjet = { ...engine, frame, ready: true };
+    window.dispatchEvent(new Event('s-ready'));
+  };
 
-  // Load the chosen scramjet version as classic scripts (the controller
-  // bundle assigns its global with a top-level var, which a module import
-  // would scope away), then wire the controller.
   const initialize = async () => {
     try {
       if (window.$invisiScramjet?.ready) {
         window.dispatchEvent(new Event('s-ready'));
         return;
+      }
+      if (selectedProxyEngine(readStorage('ProxyEngine')) === 'rammerhead') {
+        const rammerhead = await createRammerheadEngine(localStorage, values.storageNamespace);
+        if (rammerhead) {
+          console.log('Using Rammerhead');
+          publishEngine({ ...rammerhead, getTransport: getIconTransport });
+          return;
+        }
       }
       if (!window.isSecureContext)
         throw new Error(
@@ -443,10 +471,10 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
           throw new Error('Local Wisp is unavailable. Check FINALWISP_BIN and the dev server log.');
       }
 
-      // Ordered classic scripts download in parallel and run core before API.
+      // Classic scripts publish the Scramjet globals and run core before API.
       const [serviceworker, transport] = await Promise.all([
         registerScramjetSW(),
-        buildScramjetTransport(transportOptions),
+        buildTransport(transportOptions),
         Promise.all([loadScript(paths.core), loadScript(paths.api)]),
         clearHttpCache(),
       ]);
@@ -495,51 +523,17 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
       }
       console.log('Scramjet controller initialized');
 
-      const createFrame = (element, onUrl) =>
-        controller.createFrame(element, { plugins: buildFramePlugins(onUrl) });
-      let frame = null;
-      if (!document.getElementById('tab-frames')) {
-        const hidden = document.createElement('iframe');
-        hidden.setAttribute('aria-hidden', 'true');
-        hidden.tabIndex = -1;
-        hidden.style.cssText =
-          'position:fixed;width:0;height:0;border:0;visibility:hidden;pointer-events:none;';
-        const host = document.createElement('div');
-        document.body.appendChild(host);
-        host.attachShadow({ mode: 'closed' }).appendChild(hidden);
-        frame = controller.createFrame(hidden);
-      }
-
-      window.$invisiScramjet = { controller, frame, createFrame, ready: true };
-      if (rammerheadSelected())
-        await installRammerheadEngine(
-          window.$invisiScramjet,
-          localStorage,
-          values.storageNamespace
-        );
-      window.dispatchEvent(new Event('s-ready'));
+      publishEngine(
+        {
+          engine: 'scramjet',
+          controller,
+          createFrame: (element, onUrl) =>
+            controller.createFrame(element, { plugins: buildFramePlugins(onUrl) }),
+          getTransport: () => transport,
+        },
+        (element) => controller.createFrame(element)
+      );
     } catch (err) {
-      if (rammerheadSelected()) {
-        const fallback = {
-          controller: { frames: [] },
-          frame: null,
-          createFrame: () => {
-            throw new Error('Rammerhead is not available');
-          },
-          ready: true,
-        };
-        if (
-          await installRammerheadEngine(
-            fallback,
-            localStorage,
-            values.storageNamespace
-          )
-        ) {
-          window.$invisiScramjet = fallback;
-          window.dispatchEvent(new Event('s-ready'));
-          return;
-        }
-      }
       if (window.isSecureContext)
         console.error('Scramjet initialization failed', err);
       else

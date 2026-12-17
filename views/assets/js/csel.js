@@ -171,7 +171,7 @@ const storageId = `${values.storageNamespace}-storage`,
   },
   iconTransport = async () => {
     if (window.$invisiScramjetInitializing) await window.$invisiScramjetInitializing;
-    if (window.$invisiScramjet?.ready) return window.$invisiScramjet.controller.transport;
+    if (window.$invisiScramjet?.ready) return window.$invisiScramjet.getTransport();
     if (window.$invisiScramjetError) return null;
     const transportName = selectedTransport(readStorage('Transport'));
     return openTransport(

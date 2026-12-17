@@ -1,14 +1,20 @@
+import type { ProxyTransport } from '@mercuryworkshop/proxy-transports';
 import type { Controller, Frame } from '@mercuryworkshop/scramjet-controller';
 import '@mercuryworkshop/scramjet';
+import type { ProxyEngine, RammerheadFrame } from './rammerhead.ts';
+
+type ProxyFrame = Frame | RammerheadFrame;
 
 declare global {
 	interface InvisiScramjet {
-		controller: Controller;
-		frame: Frame;
+		engine: ProxyEngine;
+		controller?: Controller;
+		frame: ProxyFrame | null;
 		createFrame: (
 			element: HTMLIFrameElement,
 			onUrl?: (url: string) => void
-		) => Frame;
+		) => ProxyFrame;
+		getTransport: () => ProxyTransport | Promise<ProxyTransport>;
 		ready: boolean;
 	}
 
