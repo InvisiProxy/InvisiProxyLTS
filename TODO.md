@@ -8,6 +8,7 @@ This will be our nonexhaustive todo list for InvisiProxy LTS v8.x.x and above. R
 
 ## Proxy/Site Functionality
 - [ ] Add Chii + ensuring users can access devtools while browsing; or utilize Scramjet playground instead
+- [ ] Add customizable shortcuts
 - [x] Update Scramjet to V3 - done (vendored continuous build in vendor/, with the Proxy Version setting to fall back to 2.1.0; no patches involved)
 - [x] Ads are being implemented into the project. This will be on loading pages.
 - [x] Shadow DOM on Invisi side - done
