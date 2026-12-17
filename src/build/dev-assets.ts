@@ -18,13 +18,11 @@ export function developmentAssets(
 			{ default: solid },
 			{ scriptEnvironment, siteBuildPlugin },
 			{ siteFiles, siteScripts },
-			{ gustPageFile },
 		] = await Promise.all([
 			import('vite'),
 			import('vite-plugin-solid'),
 			import('./plugin.ts'),
 			import('./sources.ts'),
-			import('../gust/index.ts'),
 		]);
 		const files = siteFiles();
 		const targets = new Map(
@@ -36,8 +34,6 @@ export function developmentAssets(
 		siteScripts(files).forEach(({ target }, index) => {
 			targets.set(target, scriptEnvironment(index));
 		});
-		targets.set(gustPageFile, 'client');
-		targets.set('assets/ico/wind.svg', 'client');
 		const builder = await createBuilder({
 			configFile: false,
 			root: server.config.root,

@@ -60,6 +60,7 @@ const precompressedTypes: Record<string, string> = {
 	js: 'application/javascript; charset=utf-8',
 	mjs: 'application/javascript; charset=utf-8',
 	wasm: 'application/wasm',
+	txt: 'text/plain; charset=utf-8',
 };
 const encodings = [
 	['br', '.br'],
@@ -256,7 +257,7 @@ export function createSiteHandler({
 			prefix: getAltPrefix(prefix, base),
 			root: join(directory, prefix),
 			assetPath: prefix,
-			precompressed: prefix !== 'assets' && !development,
+			precompressed: !development,
 			vary: prefix !== 'assets',
 		})
 	);
@@ -388,7 +389,8 @@ export function createSiteHandler({
 			stream.on('headers', () => {
 				if (type) res.setHeader('Content-Type', type);
 				if (encoding) res.setHeader('Content-Encoding', encoding[0]);
-				if (dir.vary) res.setHeader('Vary', 'Accept-Encoding');
+				if (dir.vary || encoding)
+					res.setHeader('Vary', 'Accept-Encoding');
 			});
 			stream.on('directory', () => notFound(res, language));
 			stream.on('error', () =>

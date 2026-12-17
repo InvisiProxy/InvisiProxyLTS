@@ -282,12 +282,6 @@ export const appLibrary = Object.freeze<{ id: string; apps: AppPreset[] }[]>([
 		apps: [
 			{ name: 'Obsidian', url: 'https://playobsidian.com' },
 			{ name: 'Truffled', url: 'https://truffled.lol' },
-			{
-				name: 'GUST',
-				url: 'gust',
-				icon: 'assets/ico/wind.svg',
-				local: true,
-			},
 		],
 	},
 	{

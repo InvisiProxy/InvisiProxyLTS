@@ -9,6 +9,7 @@ import AntiExfil from '../components/AntiExfil.tsx';
 import Header from '../components/Header.tsx';
 import Terms from '../components/Terms.tsx';
 import Footer from '../components/Footer.tsx';
+import HeroPanel from '../components/HeroPanel.tsx';
 import Placements from '../components/Placements.tsx';
 
 export default function Privacy() {
@@ -21,15 +22,9 @@ export default function Privacy() {
 			</div>
 			<div id="background" class="fullwidth"></div>
 			<Keywords />
-			<div id="mainbody" class="box-hero">
-				<div id="documentation" class="hero-grid-container">
-					<div class="box-hero">
-						<div class="box-noflex">
-							<Terms />
-						</div>
-					</div>
-				</div>
-			</div>
+			<HeroPanel>
+				<Terms />
+			</HeroPanel>
 			<Keywords />
 			<Placements />
 			<div id="footer" class="fullwidth">

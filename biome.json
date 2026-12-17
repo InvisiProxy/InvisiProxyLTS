@@ -10,8 +10,7 @@
 			"!!**/node_modules",
 			"!!views/dist",
 			"!!views/dist-new",
-			"!!vendor",
-			"!!src/gust/document.ts"
+			"!!vendor"
 		]
 	},
 	"formatter": {

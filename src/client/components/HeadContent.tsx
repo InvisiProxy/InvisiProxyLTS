@@ -1,18 +1,8 @@
-import { Inline, route, values } from '../document-helpers.tsx';
+import { Inline, route, SEO, values } from '../document-helpers.tsx';
 
-export default function HeadContent() {
+export function IconLinks() {
 	return (
 		<>
-			{!values.usingSEO && <meta charset="utf-8" />}
-			<meta
-				name="viewport"
-				content="width=device-width, initial-scale=1.0, shrink-to-fit=no"
-			/>
-			<meta
-				name="theme-color"
-				media="(prefers-color-scheme: dark)"
-				content="#434c5e"
-			/>
 			<link
 				rel="apple-touch-icon"
 				sizes="57x57"
@@ -82,6 +72,45 @@ export default function HeadContent() {
 				sizes="16x16"
 				href={route('assets/ico/favicon-16x16.png')}
 			/>
+		</>
+	);
+}
+
+export function ChallengeHead(props: { themeColor: string }) {
+	return (
+		<>
+			<title>Just a moment...</title>
+			{!values.usingSEO && <meta charset="utf-8" />}
+			<meta
+				name="viewport"
+				content="width=device-width, initial-scale=1.0, shrink-to-fit=no"
+			/>
+			<SEO>
+				<meta
+					name="theme-color"
+					media="(prefers-color-scheme: dark)"
+					content={props.themeColor}
+				/>
+				<IconLinks />
+			</SEO>
+		</>
+	);
+}
+
+export default function HeadContent() {
+	return (
+		<>
+			{!values.usingSEO && <meta charset="utf-8" />}
+			<meta
+				name="viewport"
+				content="width=device-width, initial-scale=1.0, shrink-to-fit=no"
+			/>
+			<meta
+				name="theme-color"
+				media="(prefers-color-scheme: dark)"
+				content="#434c5e"
+			/>
+			<IconLinks />
 			<link rel="icon" href={route('assets/ico/favicon.ico')} />
 			{values.fontCipher.preload.map((name) => (
 				<link

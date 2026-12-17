@@ -71,6 +71,12 @@ importers:
       rammerhead:
         specifier: file:vendor/rammerhead-1.3.1
         version: file:vendor/rammerhead-1.3.1(utf-8-validate@6.1.0)
+      scramjet-controller3:
+        specifier: https://github.com/MercuryWorkshop/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz
+        version: '@mercuryworkshop/scramjet-controller@https://github.com/MercuryWorkshop/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz(@mercuryworkshop/scramjet@2.1.0)'
+      scramjet3:
+        specifier: https://github.com/MercuryWorkshop/scramjet/releases/download/v3.0.0-alpha.1/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz
+        version: '@mercuryworkshop/scramjet@https://github.com/MercuryWorkshop/scramjet/releases/download/v3.0.0-alpha.1/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz'
       send:
         specifier: ^1.2.1
         version: 1.2.1
@@ -510,8 +516,18 @@ packages:
     peerDependencies:
       '@mercuryworkshop/scramjet': '*'
 
+  '@mercuryworkshop/scramjet-controller@https://github.com/MercuryWorkshop/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz':
+    resolution: {integrity: sha512-eLOGPDU9nxalFhAwoNHLXCR675oJBj5onhDNHdFxkbiISgX8gj+twJrlW7PToGO/V6uR1s/Fva5XUlvPMPR9HA==, tarball: https://github.com/MercuryWorkshop/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz}
+    version: 0.2.0-alpha.1
+    peerDependencies:
+      '@mercuryworkshop/scramjet': '*'
+
   '@mercuryworkshop/scramjet@2.1.0':
     resolution: {integrity: sha512-z2d0Lfak0KnuTKVJLBeAWuvW8DWXOwvGCwlBYoIwacVbSeNwoQcU06vRtY/ke1gbUtiRkhCT6VOL/cc8M1Yo3w==}
+
+  '@mercuryworkshop/scramjet@https://github.com/MercuryWorkshop/scramjet/releases/download/v3.0.0-alpha.1/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz':
+    resolution: {integrity: sha512-dcWnlByF7SHvqGrL0qhmyof1BdrHPzUIWZcXr2fAI2BUSYOmg7gXg/sZJhXET8dIikVekbA9TrVCA39REU/G2g==, tarball: https://github.com/MercuryWorkshop/scramjet/releases/download/v3.0.0-alpha.1/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz}
+    version: 3.0.0-alpha.1
 
   '@oxc-project/types@0.160.0':
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
@@ -2126,6 +2142,13 @@ snapshots:
       '@mercuryworkshop/scramjet': 2.1.0
       semver: 7.8.6
 
+  '@mercuryworkshop/scramjet-controller@https://github.com/MercuryWorkshop/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz(@mercuryworkshop/scramjet@2.1.0)':
+    dependencies:
+      '@fastify/deepmerge': 3.2.4
+      '@mercuryworkshop/proxy-transports': 1.0.2
+      '@mercuryworkshop/scramjet': 2.1.0
+      semver: 7.8.6
+
   '@mercuryworkshop/scramjet@2.1.0':
     dependencies:
       '@mercuryworkshop/proxy-transports': 1.0.2
@@ -2133,6 +2156,12 @@ snapshots:
       domhandler: 5.0.3
       domutils: 3.2.2
       htmlparser2: 12.0.0
+      idb: 8.0.4
+      parse-domain: 8.4.2
+
+  '@mercuryworkshop/scramjet@https://github.com/MercuryWorkshop/scramjet/releases/download/v3.0.0-alpha.1/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz':
+    dependencies:
+      '@mercuryworkshop/proxy-transports': 1.0.2
       idb: 8.0.4
       parse-domain: 8.4.2
 

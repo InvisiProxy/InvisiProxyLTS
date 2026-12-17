@@ -8,7 +8,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
+import { brotliCompressSync, constants, gzipSync, gunzipSync } from 'node:zlib';
 import postcss, { type Root } from 'postcss';
 import type {
 	EnvironmentOptions,
@@ -44,7 +44,6 @@ import { getPathAliases } from '../obfuscation/paths.ts';
 import { hideScramjetParams } from '../obfuscation/scramjet-params.ts';
 import { scrubScramjetWasm } from '../obfuscation/scramjet-signatures.ts';
 import { route } from '../site.ts';
-import { gustEmitAssets, gustPageFile } from '../gust/index.ts';
 import { beginObfuscationBuild } from '../obfuscation/state.ts';
 import {
 	getPlainDocuments,
@@ -116,7 +115,10 @@ function maskManifest(data: Record<string, unknown>) {
 }
 
 function readText(file: SiteFile) {
-	const text = readFileSync(file.source, 'utf8');
+	const raw = readFileSync(file.source);
+	const text = (file.source.endsWith('.gz') ? gunzipSync(raw) : raw).toString(
+		'utf8'
+	);
 	if (/^assets\/txt\/.*\.txt$/.test(file.target)) return saltBlocklist(text);
 	if (file.target !== 'sitemap.xml' || !config.usingSEO) return text;
 	const codes = builtLocales(loadLocales()).map(({ code }) => code);
@@ -391,7 +393,7 @@ export function siteBuildPlugin(dev?: {
 					if (
 						!development &&
 						file.kind !== 'vendor-script' &&
-						/^(?:scram|libcurl)\/.*\.(?:m?js|wasm)$/.test(
+						/^(?:(?:scram|libcurl)\/.*\.(?:m?js|wasm)|assets\/txt\/.*\.txt)$/.test(
 							file.target
 						)
 					) {
@@ -408,27 +410,6 @@ export function siteBuildPlugin(dev?: {
 							}),
 						});
 					}
-				}
-				for (const asset of gustEmitAssets()) {
-					const original = saltAsset(asset.target, asset.bytes);
-					const substituted = new TextEncoder().encode(
-						new TextDecoder()
-							.decode(original)
-							.replaceAll('__IP_WISP_ROUTE__', route('/wisp/'))
-							.replaceAll(
-								'__IP_GUST_WIND__',
-								route('assets/ico/wind.svg')
-							)
-					);
-					this.emitFile({
-						type: 'asset',
-						fileName: asset.target,
-						source:
-							config.disguiseFiles &&
-							asset.target === gustPageFile
-								? gzipSync(substituted)
-								: substituted,
-					});
 				}
 			},
 		},
