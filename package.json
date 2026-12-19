@@ -1,6 +1,6 @@
 {
 	"name": "invisiproxy",
-	"version": "8.4.3",
+	"version": "8.5.2",
 	"repository": "https://github.com/QuiteAFancyEmerald/InvisiProxy",
 	"description": "InvisiProxy LTS is a web proxy service that helps you access websites that may be blocked by your network, government or policy all within your browser with no download or setup.",
 	"scripts": {
@@ -61,25 +61,25 @@
 		"scramjet-controller3": "https://github.com/MercuryWorkshop/scramjet/releases/download/latest/mercuryworkshop-scramjet-controller-0.2.0-alpha.1.tgz",
 		"scramjet3": "https://github.com/MercuryWorkshop/scramjet/releases/download/v3.0.0-alpha.1/mercuryworkshop-scramjet-3.0.0-alpha.1.tgz",
 		"send": "^1.2.1",
-		"solid-js": "^1.9.20",
+		"solid-js": "^1.9.21",
 		"tippy.js": "6.3.7",
 		"typescript": "^6.0.3",
 		"utf-8-validate": "^6.1.0",
 		"woff2-encoder": "2.0.0",
-		"ws": "^8.23.1"
+		"ws": "^8.23.3"
 	},
 	"devDependencies": {
-		"@biomejs/biome": "^2.6.10",
+		"@biomejs/biome": "^2.6.11",
 		"@types/aos": "^3.0.8",
 		"@types/html-minifier-terser": "^7.0.2",
-		"@types/node": "^24.19.4",
+		"@types/node": "^24.19.5",
 		"@types/send": "^1.2.1",
 		"html-minifier-terser": "^7.2.0",
 		"pm2": "^7.1.4",
-		"postcss": "^8.5.34",
+		"postcss": "^8.5.35",
 		"postcss-selector-parser": "^7.2.1",
-		"rimraf": "^6.1.4",
-		"vite": "^8.4.1",
+		"rimraf": "^6.1.5",
+		"vite": "^8.4.4",
 		"vite-plugin-solid": "^2.11.17",
 		"yaml": "^2.9.1"
 	},
