@@ -12,18 +12,44 @@ language:
   # https://www.iso.org/obp/ui/#search ; "Country codes"
   countries:
     - FR
+    - BE
+    - CA
+    - CH
+    - LU
     - MC
     - SN
     - CI
-    - ML
-    - BF
-    - NE
-    - GN
-    - BJ
-    - TG
+    - CM
     - CD
     - CG
     - GA
+    - GN
+    - BJ
+    - TG
+    - BF
+    - ML
+    - NE
+    - CF
+    - TD
+    - MG
+    - KM
+    - DJ
+    - RW
+    - BI
+    - HT
+    - SC
+    - VU
+    - GP
+    - MQ
+    - RE
+    - GF
+    - YT
+    - PF
+    - NC
+    - WF
+    - PM
+    - BL
+    - MF
   # Replace words here with respective translations to avoid them being blocked by filters.
   maskedTerms:
     - InvisiProxy
@@ -99,50 +125,6 @@ language:
     - Ultraviolet
     - Scramjet
     - Rammerhead
-    - Tab Cloaker
-    - Tab Cloakers
-    - Search
-    - Searching
-    - Freely
-    - Free
-    - Surfing
-    - Surf
-    - Server
-    - Servers
-    - Network
-    - Networks
-    - Connection
-    - Connections
-    - Privacy
-    - Private
-    - Games
-    - Proxychain
-    - Proxychaining
-    - Censorship
-    - Firewall
-    - Firewalls
-    - Anonymous
-    - Anonymity
-    - Block
-    - Filter
-    - Restrict
-    - Censor
-    - Evade
-    - Evasion
-    - Stealth
-    - Cloak
-    - Disguise
-    - School
-    - Mirror
-    - Proxied
-    - Proxying
-    - Unblock
-    - Unblocked
-    - Unblocking
-    - Unblocks
-    - Unblocker
-    - Unblockers
-    - Bypass
 home:
   title: InvisiProxy LTS | Proxy en ligne gratuit - Contourner les filtres & accéder aux sites bloqués
   description: >-
@@ -276,8 +258,8 @@ settings:
       nord: Nord
     autocomplete: Suggestions automatiques
     autocompleteDescription: Afficher des suggestions de recherches proxiées.
-    serverRestart: Invite de redémarrage du serveur
-    serverRestartDescription: Affiche l'invite de redémarrage lorsque le proxy est inaccessible. Désactivez-la pour que vos onglets continuent de fonctionner hors ligne.
+    serverRestart: Boîte de dialogue de redémarrage
+    serverRestartDescription: Montrer la boîte de dialogue de redémarrage lorsque le proxy ne peut pas être rejoint. Désactivez-le pour permettre à vos onglets de fonctionner hors-ligne.
   privacy:
     title: Confidentialité
     hideAds: Cacher les annonces
@@ -350,7 +332,7 @@ footer:
   about: À propos
   solidjs: SolidJS - Réactivité simple et performante pour construire des interfaces utilisateur.
   vite: Vite - Outillage frontend de prochaine génération.
-  finalwisp: Finalwisp - Le serveur Wisp le plus rapide pour Linux. Un seul binaire statique, écrit en Rust.
+  finalwisp: Finalwisp - Le serveur Wisp le plus rapide pour Linux. Un fichier exécutable statique, écrit en Rust.
   nord: Thème Nord - une palette de couleurs nord-bleuté et arctique.
   scramjet: Scramjet - Scramjet est un proxy web versatile conçu pour contourner la censure Internet.
   wisp: Wisp - Wisp est un protocole peu gourmand en ressources et facile à implémenter pour proxier plusieurs sockets TCP/UDP sur un seul WebSocket.
@@ -387,19 +369,31 @@ proxySettings:
     Nous offrons des domaines premium, des fonctionnalités bêta, des connections de FAI résidentiel, et des vitesses plus rapides. Vous pouvez faire un don sur <patreon>Patreon</patreon>.<br/> Activez Tor ou le routage régional si vous avez de la difficulté à utiliser les services. Consultez la page de <faq>FAQ</faq> si vous avez des problèmes avec le proxy.
   title: Préférences du proxy
   connection: Connexion
-  searchNavFix: Activer les améliorations de site
+  searchNavFix: Activer les améliorations de navigation
   searchNavFixDescription: >-
     Utiliser le plugin crée par The Freedom Project pour résoudre des erreurs comme « undefined » lors de la navigation. Facultatif.
   experimentalSiteFixes: Améliorations de site expérimentales
   experimentalSiteFixesDescription: >-
-    Mélange d'améliorations de prise en charge de site manuelles. Pourrait briser des sites et exposer l'IP réelle ; utilisez-le à votre risque.
+    Mélange de correctifs manuels de prise en charge de sites, y compris le
+    téléchargement de fichiers. Peut briser des sites et divulguer votre
+    véritable IP ; à vos propres risques.
   hideHistoryDescription: Cacher l'historique de navigation local. Les réseaux peuvent quand même voir l'historique, mais il passe à travers un proxy.
   randomizeFingerprint: Empreinte du navigateur aléatoire
   randomizeFingerprintDescription: >-
-    Utilise un navigateur aléatoire pour chaque session d'onglet et ajoute du bruit au canvas, WebGL, et aux lectures de CPU et de mémoire. Un agent utilisateur personnalisé prend quand même le dessus. Pourrait briser certains sites.
+    Utilise un navigateur de bureau aléatoire pour chaque session d'onglet et
+    ajoute du bruit aux lectures de canvas, WebGL, du CPU et de la mémoire.
+    Peut briser certains sites.
+  proxyEngine: Moteur de proxy
+  proxyEngineDescription: >-
+    Scramjet est le moteur par défaut. Rammerhead est une alternative qui
+    réécrit les pages sur le serveur. En changeant de moteur, la page se
+    rafraîchit et vos onglets se reconnectent.
+  engines:
+    scramjet: Scramjet
+    rammerhead: Rammerhead 1.3.1
   proxyVersion: Version du proxy
   proxyVersionDescription: >-
-    Scramjet V3 (Beta) est la toute dernière version ; passez à Scramjet 2.1.0 si un site pose problème. Le changement recharge la page et reconnecte vos onglets.
+    Scramjet V3 (Bêta) est la version la plus récente ; utilisez Scramjet 2.1.0 si un site web ne fonctionne pas correctement. En changeant de version, la page se rafraîchira et vos onglets se reconnecteront.
   customWisp: Serveur Wisp personnalisé
   customWispDescription: >-
     Router le trafic du proxy à travers votre propre serveur Wisp pour un contrôle de la confidentialité plus élevé. Si vous désirez router votre trafic via l'auto-hébergement, ceci est une méthode facile. Utilisez le frontend ici, mais dirigez le trafic respectif vers vos propres serveurs. Laissez le vide pour le désactiver.
@@ -480,39 +474,79 @@ faq:
 privacy:
   title: Politique de confidentialité
   subtitle: InvisiProxy LTS, un service de proxy Web privé.
-  effective: "Date d'entrée en vigueur : 16/07/2021"
-  updated: 'Date de mise à jour : 26/11/2026'
+  effective: 'Date d''entrée en vigueur : 16/07/2021'
+  updated: 'Date de mise à jour : 26/11/2026'
   what:
-    title: Qu'est-ce qu'InvisiProxy ?
-    body: InvisiProxy LTS est un proxy web qui fonctionne dans votre navigateur. Au lieu d'ouvrir un site directement, vous l'ouvrez par le proxy, si bien que votre réseau ne voit que celui-ci. Les sites bloqués par votre réseau, votre école ou votre gouvernement redeviennent accessibles, et les sites Tor/Onion s'ouvrent dans n'importe quel navigateur. Rien à télécharger, rien à installer.
+    title: Qu'est-ce qu'InvisiProxy ?
+    body: >-
+      InvisiProxy LTS est un proxy web qui fonctionne dans votre navigateur. Au lieu d'ouvrir un site directement, vous l'ouvrez via le proxy de sorte que votre réseau voit seulement le proxy. Les sites bloqués par votre réseau, école ou gouvernement redeviennent accessibles, et les sites Tor/Onion peuvent être ouvert dans n'importe quel navigateur. Aucun téléchargement ou installation requis.
   data:
-    title: Quelles données sont collectées ?
-    body: "InvisiProxy ne consigne pas votre navigation. Le serveur Wisp fonctionne sans journal des connexions : aucune adresse, aucune destination, aucun enregistrement. La configuration nginx livrée avec ce projet désactive les journaux d'accès sur les chemins du proxy, et aucun journal n'est écrit sur le disque.<br/><br/>Une exception, en mémoire uniquement : le bouton des liens miroirs retient votre adresse pendant cinq secondes pour empêcher le spam. Elle n'est jamais écrite sur le disque et ne laisse aucune trace.<br/><br/>Les attaques et les floods sont gérés par des limites de débit et des plafonds de connexions, pas par des journaux. La journalisation par connexion existe comme option de débogage, mais elle est désactivée par défaut dans toutes les configurations livrées par ce projet.<br/><br/>Les requêtes DNS sont résolues sur le serveur. Le choix du fournisseur DNS appartient à l'opérateur ; ce projet ne rajoute aucun journal par-dessus.<br/><br/>Le site officiel est servi via Cloudflare. Comme tout CDN, il voit votre adresse IP et l'adresse de chaque requête ; la manière dont ces données sont traitées est décrite dans la politique de confidentialité de Cloudflare.<br/><br/>Rien de tout cela ne doit être pris sur parole : tout est open source, et vous pouvez héberger le projet vous-même pour contrôler l'ensemble de la pile."
+    title: Qu'est-ce qui est collecté ?
+    body: >-
+      InvisiProxy ne consigne pas votre navigation. Le serveur Wisp est démarré avec la journalisation par connexion désactivée : il n'enregistre ni adresses ni destinations. La configuration nginx fournie avec ce projet désactive les journaux d'accès sur les chemins du proxy, et aucun journal de requêtes n'est écrit sur le disque.<br/><br/>Une exception, conservée uniquement en mémoire : le bouton des liens miroirs se souvient de votre adresse pendant cinq secondes, pour que le bouton ne puisse pas être spammé. Rien n'est jamais écrit sur le disque et aucune trace ne demeure.<br/><br/>Les attaques et les débits sont gérés avec des limites de débit et des plafonds de connexions, sans journaux. La journalisation par connexion existe comme option de débogage, mais elle est désactivée par défaut dans chaque configuration fournie par ce projet.<br/><br/>Les requêtes DNS sont résolues sur le serveur. Le fournisseur DNS est au choix de l'opérateur (les auto-hébergeurs pointent souvent vers un service DNS filtrant) ; ce projet n'ajoute aucune journalisation par-dessus le choix.<br/><br/>Le site officiel est servi via Cloudflare. Comme tout CDN, il voit votre adresse IP et l'adresse de chaque requête avec elle ; le traitement de ces données est décrit dans la propre politique de confidentialité de Cloudflare.<br/><br/>Rien de tout cela ne doit être pris sur parole. Tout est open source, et vous pouvez vous auto-héberger à tout moment pour contrôler toute la pile vous-même.
   security:
     title: Sécurité
-    body: "Wisp transporte chaque flux qu'ouvrirait normalement votre navigateur sur une seule WebSocket vers le serveur proxy, où les vraies connexions sont établies. En bref :"
-    performance: 'Rapidité : Wisp envoie les données des sites comme de simples frames WebSocket, les pages restent rapides.'
-    compatibility: 'Compatibilité : des transports ouverts comme Libcurl gardent le proxy compatible avec un large éventail de sites et de services.'
-    censorship: 'Résistance à la censure : le protocole est conçu pour que les filtres aient du mal à voir et à bloquer ce que vous ouvrez.'
-    fingerprinting: 'Empreintes : le proxy inverse randomise ses réécritures, si bien que les sessions sont plus dures à distinguer et le proxy plus dur à bloquer.'
-    encryption: 'Chiffrement : les sites HTTPS restent chiffrés de bout en bout entre vous et eux, et la connexion Wisp elle-même tourne en wss:// (TLS) sur le site officiel. Une partie de la pile de réécriture est encore en construction ; cette section grandira avec elle.'
-    transparency: 'Open source : tout ce qui précède peut être vérifié dans le dépôt, et les changements sont publics.'
+    body: >-
+      Wisp transporte chaque flux que votre navigateur ouvrirait normalement
+      sur un seul WebSocket vers le serveur proxy, où les vraies connexions
+      sont établies. En résumé, cela ressemble à :
+    performance: >-
+      Vitesse : Wisp envoie les données de site en tant que simples trames WebSocket de sorte que les pages restent rapides.
+    compatibility: >-
+      Compatibilité : Les transports ouverts comme Libcurl permettent au proxy de fonctionner avec une grande étendue de sites et de services.
+    censorship: >-
+      Résistance à la censure : Le protocole est conçu pour empêcher les filtres de voir ou de bloquer ce que vous consultez.
+    fingerprinting: >-
+      Empreintes : la configuration du proxy inverse randomise les réécritures,
+      de sorte que les sessions sont plus difficiles à cibler et le proxy plus
+      difficile à bloquer.
+    encryption: >-
+      Chiffrement : Les sites HTTPS demeurent chiffrés de bout-en-bout entre vous et eux, et la connexion Wisp elle-même utilise wss:// (TLS) sur le site officiel. Certaines parties du stack de réécriture sont en train d'être construites ; cette section grandit autant qu'ils arrivent.
+    transparency: >-
+      Open source : tout ce qui a été mentionné ci-dessus peut être vérifié dans le dépôt, et les changements sont publics.
   advertising:
     title: Publicités
-    body: "Les domaines gratuits affichent des publicités pour couvrir les coûts d'hébergement. Les instances Patreon sont toujours sans publicités. Les annonces sont servies par des réseaux tiers : Adsterra, Adcash et Monetag. Elles n'apparaissent que sur les pages et écrans de chargement d'InvisiProxy, jamais dans les sites que vous naviguez via le proxy.<br/><br/>Lorsqu'une publicité charge, son réseau reçoit votre adresse IP, votre agent utilisateur et la page sur laquelle vous êtes, et peut poser ou lire ses propres cookies. Le traitement de vos données relève de leurs politiques de confidentialité, pas de celle-ci.<br/><br/>Un bloqueur de publicités arrête tout cela ; uBlock Origin fonctionne, ou utilisez une instance Patreon."
+    body: >-
+      Les domaines gratuits affichent des publicités pour couvrir les coûts
+      d'hébergement. Les instances Patreon sont toujours sans publicité. Les
+      publicités sont servies par des réseaux tiers : Adsterra, Adcash et
+      Monetag. Elles n'apparaissent que sur les propres pages d'InvisiProxy et
+      écrans de chargement, jamais à l'intérieur des sites que vous parcourez
+      via le proxy.<br/><br/>Quand une publicité se charge, son réseau reçoit
+      votre adresse IP, votre agent utilisateur et la page où vous êtes, et
+      peut définir ou lire ses propres cookies. Leur traitement de vos données
+      suit leurs propres politiques de confidentialité, pas celle-ci.<br/><br/>Un
+      bloqueur de publicités arrête tout cela ; uBlock Origin fonctionne, ou
+      utilisez une instance Patreon.
   usage:
     title: Ce qui est stocké sur votre appareil
-    storage: "Vos réglages, onglets et favoris vivent dans votre navigateur : cookies, localStorage, sessionStorage et IndexedDB. Ils ne quittent jamais votre appareil et rien de tout cela ne sert à l'analyse."
-    cookies: Si vous refusez les cookies dans votre navigateur, des fonctions comme les onglets, les favoris ou le menu des réglages cessent de fonctionner, faute d'endroit où les sauvegarder. Rien n'est stocké pour le pistage ; seules les fonctions du proxy en dépendent (cache et état de session Scramjet, onglets, favoris, saisie semi-automatique, dissimulation d'onglets, préréglages d'icônes, options de transport, moteurs de recherche, thèmes, langue, type de fenêtre, routage Tor, changement de région, masquage des publicités, historique caché, blocage des fuites de fenêtre, blocage WebRTC et randomisation de l'empreinte).
-    serviceWorkers: Un service worker s'intercale entre les pages et le réseau ; le proxy en a besoin pour acheminer le trafic. Effacer le stockage du site le supprime aussi.
-    consent: Utiliser le site vaut acceptation du stockage ci-dessus, plus les cookies des partenaires publicitaires là où la loi n'exige pas votre consentement séparé.
+    storage: >-
+      Vos paramètres, onglets, et favoris sont dans votre navigateur : plus précisément les cookies, localStorage, sessionStorage et IndexedDB. Ils ne sortent jamais de votre appareil, et ils ne sont pas utilisés à fins de traçage.
+    cookies: >-
+      Si vous refusez les cookies dans votre navigateur, des fonctionnalités
+      comme les onglets, les favoris et le menu des paramètres cessent de
+      fonctionner, puisqu'il n'y a nulle part où les enregistrer. Rien n'est
+      stocké pour le pistage ; seules les fonctions du proxy en dépendent
+      (cache Scramjet et état de session, onglets, favoris, suggestions
+      automatiques, masquage d'onglet, préréglages d'icônes, options de
+      transport, moteurs de recherche, thèmes, langue, type de fenêtre,
+      routage Tor, changement de région, cacher les publicités, historique
+      caché, blocage des fuites de fenêtres, blocage de WebRTC et empreinte
+      aléatoire).
+    serviceWorkers: >-
+      Un service worker est entre les pages et le réseau ; le proxy en a besoin pour router le trafic. Vider le stockage du site le supprime encore.
+    consent: >-
+      Utiliser le site vaut acceptation du stockage ci-dessus, plus les cookies
+      des partenaires publicitaires lorsque la loi n'exige pas votre
+      consentement séparé.
   changes:
     title: Changements
-    body: Cette politique peut changer ; la date de mise à jour en haut vous dit quand c'est arrivé. Cette page énonce toujours la politique en vigueur.
+    body: >-
+      Cette politique peut changer ; la date de mise à jour en haut vous indique quand elle avait changée dernièrement. Cette page indique toujours la politique actuelle.
   contact:
     title: Contact
-    body: 'Des questions sur cette politique, ou une demande de données ou de confidentialité : écrivez à'
-
+    body: >-
+      Pour des questions à propos de cette politique, ou une requête de données ou de confidentialité : veuillez écrire à
 docs:
   chemical: >-
     Essayez <chemical>Chemical</chemical> si vous voulez créer votre propre service de proxy web à partir de zéro.
@@ -632,14 +666,14 @@ docs:
     builtIn: >-
       Ce site web est hébergé localement avec <scramjet>Scramjet</scramjet>, <wisp>Wisp</wisp>, <merp>l'obscurcissement Merp</merp>, <epoxy>le transport Epoxy</epoxy>, et <libcurl>le transport Libcurl</libcurl> inclus.
     caddyWarning: >-
-      Pour des raisons de sécurité lors d'un hébergement derrière un proxy inverse, utilisez S'IL VOUS PLAÎT NGINX et non Caddy. Cela vient du fait que finalwisp utilise des adresses de bouclage. Si vous utilisez Caddy, désactivez cette fonctionnalité ou ajustez votre configuration Caddy par défaut.
+      Pour des raisons de sécurité, lorsque vous hébergez avec un reverse proxy, veuillez utiliser NGINX, pas Caddy. En effet, finalwisp utilise des loopbacks. Si vous utilisez Caddy, désactivez cette fonction ou ajustez votre configuration Caddy par défaut.
     resources: 'Ressources pour l''auto-hébergement :'
   commands:
-    pm2Config: Installez les dépendances et récupérez les listes de blocage
+    pm2Config: Installer les dépendances et récupérer les listes de blocage
     finalwisp: >-
-      Installez finalwisp, le serveur Wisp dont le proxy a besoin pour ouvrir des connexions
+      Installer finalwisp, le serveur Wisp que le proxy utilise pour ouvrir des connections
     pm2Finalwisp: >-
-      Production : les instances finalwisp, une par région, également sous pm2
+      Production : les instances finalwisp, une par region, aussi sous pm2
     pm2: usage du service pm2
     restart: Ou sur les usages suivants...
     kill: Pour éliminer des processus de production provenant de pm2
@@ -661,7 +695,7 @@ docs:
       Par contre, si vous souhaitez auto-héberger, vous aurez d'abord besoin d'un VPS ou d'un fournisseur d'hébergement :
     dependencies: Dépendances
     dependenciesBody: >-
-      Vous devrez ensuite installer git, nginx (ou caddy), Node.js et le binaire finalwisp (le serveur Wisp). Voici un exemple pour Ubuntu LTS :
+      Vous aurez ensuite besoin de configurer git, nginx (ou caddy), Node.js et l'exécutable finalwisp (le serveur Wisp). Voici un exemple pour Ubuntu LTS :
     tor: Prise en charge Tor (optionnel)
     configure: Configurer InvisiProxy
     configureBody: >-
@@ -669,13 +703,13 @@ docs:
     configureMore: 'À partir de là, configurer comme nécessaire :'
     run: Cloner le dépôt d'InvisiProxy et l'exécuter
     runBody: >-
-      Lancez ensuite le processus correspondant ; le site démarre sous pm2 avec notre propre système de workers et de cache, et manageWisp (par défaut) laisse le processus du site gérer lui-même les instances finalwisp :
+      Exécutez ensuite le processus respectif ; le site commence sous pm2 avec notre propre système de workers/cache, et manageWisp (la valeur par défaut) fait que le processus du site exécute les instances de finalwisp lui-même :
     restart: Puis, bien sûr, si vous avez utilisé NGINX ou Caddy, redémarrez le
   config:
     title: Configuration
     server: Configuration initiale du serveur
     port: >-
-      Le PORT par défaut du proxy au démarrage est <code>http://localhost:8080</code>. Vous pouvez modifier le PORT (surcharge via la variable d'environnement PORT) et d'autres paramètres si nécessaire dans <code>./config.json</code>.
+      Le PORT par défaut pour le proxy lorsqu'il est démarré est <code>http://localhost:8080</code>. Vous pouvez changer le PORT (surcharge de la variable d'environnement PORT) et d'autres paramètres si nécessaire dans <code>./config.json</code>.
     local: >-
       Tous les autres changements localisés pour la randomisation du code source, la minification automatique, etc. se trouvent dans <code>./config.json</code>.
     options:
@@ -684,9 +718,13 @@ docs:
       randomizeIdentifiers: >-
         Active la randomisation des variables globales de proxy expérimentales pour Ultraviolet. Cela réduit les chances qu'UV soit détecté par des filtres provenant d'extensions de navigateur.
       manageWisp: >-
-        À true (valeur par défaut), le processus du site démarre et surveille lui-même les instances finalwisp. Passez-le à false pour la configuration nginx + pm2, où nginx route Wisp vers des instances gérées par pm2 (voir FINALWISP.md) et la reconstruction du site ne coupe plus les sessions Wisp.
+        Quand c'est true (par défaut), le processus du site démarre et
+        surveille lui-même les instances finalwisp. Mettez false pour
+        l'installation nginx + pm2, où nginx route Wisp vers des instances
+        gérées par pm2 (voir FINALWISP.md) et une reconstruction du site ne
+        coupe plus les sessions Wisp.
       dns: >-
-        Comment les instances finalwisp résolvent les noms d'hôte : resolve (par défaut) utilise le résolveur intégré de finalwisp, lookup utilise le résolveur du système, et un fournisseur comme nextdns:xxx ou xxx.dns.nextdns.io est interrogé directement.
+        Comment les instances de finalwisp : resolve (la valeur par défaut) utilise le résolveur de finalwisp, lookup utilise le résolveur du système, et un fournisseur comme nextdns:xxx ou xxx.dns.nextdns.io est interrogé directement.
       disguiseFiles: >-
         Activer la dissimulation du DOM qui obscurcit les vraies requêtes de contenu d'InvisiProxy LTS. Ceci est fait via le déguisement des requêtes, de la décompression et finalement de la reconstruction de l'arbre DOM.
       usingSEO: >-
@@ -902,6 +940,20 @@ apps:
     ai: IA
     education: Éducation
     opensource: Open source
+  custom:
+    category: Personnalisé
+    add: Ajouter une appli
+    title: Ajouter une application personnalisée
+    name: Nom
+    namePlaceholder: Mon appli
+    url: URL du site
+    icon: URL de l'icône (optionnel)
+    save: Ajouter
+    cancel: Annuler
+    remove: Retirer l'appli
+    invalidName: Entrez un nom pour l'application.
+    invalidUrl: Entrez une URL de site valide en http:// ou https://.
+    limit: Vous pouvez ajouter jusqu'à 20 applications personnalisées. Retirez-en d'abord une.
 partners:
   title: Services de partenaires
   intro: >-

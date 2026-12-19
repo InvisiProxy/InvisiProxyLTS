@@ -640,6 +640,11 @@ export const credits = Object.freeze<CreditSection[]>([
 		id: 'translators',
 		people: [
 			{
+				name: 'Wageslave',
+				contributions: 'Ukrainian Translation',
+				contact: '@wageslave4life',
+			},
+			{
 				name: 'Manjit',
 				contributions: 'Italian Translation',
 				url: 'https://manjit.dev',
