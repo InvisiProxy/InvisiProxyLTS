@@ -11,9 +11,7 @@ export default function App(props: {
 }) {
 	const publicUrl = () => (props.local ? route(props.url) : props.url);
 	const localIcon = () =>
-		props.local
-			? route(props.icon || 'assets/ico/favicon.ico')
-			: undefined;
+		props.local ? route(props.icon || 'assets/ico/favicon.ico') : undefined;
 	const shared = {
 		class: props.card ? 'app-card' : 'dependencylogo tippy-button',
 		'data-app': appPresets.findIndex((app) => app.url === props.url),

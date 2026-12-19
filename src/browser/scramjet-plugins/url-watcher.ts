@@ -1,7 +1,7 @@
-import type { ManagedPlugin } from '@mercuryworkshop/scramjet-controller';
-import type { Frame } from '@mercuryworkshop/scramjet-controller';
-
-export type UrlWatcherOptions = {};
+import type {
+	Frame,
+	ManagedPlugin,
+} from '@mercuryworkshop/scramjet-controller';
 
 type ManagedPluginCtor = new (
 	name: string,
@@ -19,15 +19,10 @@ type ManagedPluginCtor = new (
 export function createUrlWatcherPlugin(ManagedPlugin: ManagedPluginCtor) {
 	return class UrlWatcherPlugin extends ManagedPlugin {
 		private onUrlChange: (url: string) => void;
-		private options: UrlWatcherOptions;
 
-		constructor(
-			onUrlChange: (url: string) => void,
-			options: UrlWatcherOptions = {}
-		) {
+		constructor(onUrlChange: (url: string) => void) {
 			super('url-watcher', []);
 			this.onUrlChange = onUrlChange;
-			this.options = options;
 		}
 
 		install(frame: Frame): void {

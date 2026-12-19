@@ -6,7 +6,6 @@ import {
 	PageDescription,
 } from '../components/HeadScripts.tsx';
 import HeadContent from '../components/HeadContent.tsx';
-import ProxyPreloads from '../components/ProxyPreloads.tsx';
 import AntiExfil from '../components/AntiExfil.tsx';
 import Settings from '../components/Settings.tsx';
 import { LoaderPlacements } from '../components/Placements.tsx';
@@ -193,7 +192,6 @@ export function Head() {
 		<>
 			<title>{translate('frame.title')}</title>
 			<PageDescription />
-			<ProxyPreloads />
 			<HeadContent />
 			<ScramjetScripts />
 			<PageScripts registerServiceWorker />

@@ -7,7 +7,6 @@
 #### Formerly Holy Unblocker LTS
 
 ![GitHub Actions Status](https://github.com/InvisiProxy/InvisiProxyLTS/workflows/CI-Production/badge.svg)
-![GitHub Actions Status](https://github.com/InvisiProxy/InvisiProxyLTS/workflows/CI-Win/badge.svg)
 [![Docker Image Version](https://img.shields.io/docker/v/quiteafancyemerald/invisiproxy.svg)](https://hub.docker.com/r/quiteafancyemerald/InvisiProxy)
 [![Docker Pulls](https://img.shields.io/docker/pulls/quiteafancyemerald/invisiproxy.svg)](https://hub.docker.com/r/quiteafancyemerald/InvisiProxy)
 [![Docker Pulls](https://img.shields.io/docker/pulls/quiteafancyemerald/holy-unblocker.svg)](https://hub.docker.com/r/quiteafancyemerald/holy-unblocker)
@@ -17,6 +16,8 @@
 ## You can support InvisiProxy by starring the repository!
 
 This project serves mostly as a proof of concept for the ideal clientless solution to bypassing censorship. A good use case of this project would be if you ever needed a method to use Tor, swap regions when browsing (or use an external proxy), browse websites without making accounts (reduces fingerprinting), bypass adblocking, and/or leave minimal traces of device activity. Simply host this project on any domain and have an alternative solution to a VPN without needing to download anything on said device. Being a secure web proxy service, it supports numerous sites while being updated frequently and concentrating on being easy to self-host. InvisiProxy LTS works with a large number of sites, including YouTube, Gemini, ChatGPT, Discord, GeForce NOW and more! This project also features good amount of exclusive features compared to other web proxies in terms of bypassing web filters (DOM Masquerading, Font Obfuscation, Global Mangling and Source Randomization) and global censorship from countries. Current countries supported are China (GFW) and Russia.
+
+**Official Website (No Obfuscation):** https://invisiproxy.com
 
 #### Over 30M+ users since 2020. Thank you so much for the support I could have never imagined how massive the web proxy community has become.
 
@@ -65,8 +66,8 @@ View the <a href="#deploy-InvisiProxy">self-deployment options</a> if you wish t
 
 [![Deploy to Koyeb](https://binbashbanana.github.io/deploy-buttons/buttons/remade/koyeb.svg)](https://app.koyeb.com/deploy?name=InvisiProxyLTS&type=git&repository=InvisiProxy%2FInvisiProxyLTS&branch=production&builder=dockerfile&ports=8080%3Bhttp%3B%2F)
 [![Deploy to Oracle Cloud](https://binbashbanana.github.io/deploy-buttons/buttons/remade/oraclecloud.svg)](https://cloud.oracle.com/resourcemanager/stacks/create?zipUrl=https://github.com/BinBashBanana/deploy-buttons/archive/refs/heads/main.zip)
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FIssla1997%2FInvisiProxyLTS%2Ftree%2Fproduction)
-[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/integration/start/deploy?repository=https://github.com/Issla1997/InvisiProxyLTS&branch=production)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FInvisiProxy%2FInvisiProxyLTS%2Ftree%2Fproduction)
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/integration/start/deploy?repository=https://github.com/InvisiProxy/InvisiProxyLTS&branch=production)
 
 <details><summary>Alternative Free Sources</summary>
 
@@ -227,7 +228,7 @@ pnpm restart
 
 The `rebuild` and `refresh` scripts regenerate the nginx routes on every build, so the routes follow the randomized Wisp path names. If you use NextDNS (or another DNS provider) for the proxy, set `"dns": "nextdns:xxx"` (or the full hostname, e.g. `"xxx.dns.nextdns.io"`) in `config.json` and regenerate the instance settings with step 1.
 
-This website is hosted locally with [Scramjet](https://github.com/MercuryWorkshop/Scramjet), [Wisp](https://github.com/MercuryWorkshop/Wisp-Protocol), [Merp Obfuscation](https://github.com/sylvieisnton/merp), [EpoxyTransport](https://github.com/MercuryWorkshop/Epoxy-Transport), and [LibcurlTransport](https://github.com/MercuryWorkshop/Libcurl-Transport) built-in.
+This website is hosted locally with [Scramjet](https://github.com/MercuryWorkshop/Scramjet), [Rammerhead](https://github.com/binary-person/rammerhead), [Wisp](https://github.com/MercuryWorkshop/Wisp-Protocol), [Merp Obfuscation](https://github.com/sylvieisnton/merp), [EpoxyTransport](https://github.com/MercuryWorkshop/Epoxy-Transport), and [LibcurlTransport](https://github.com/MercuryWorkshop/Libcurl-Transport) built-in.
 
 ### For security reasons when hosting with a reverse proxy PLEASE use NGINX not Caddy. This is due to finalwisp using loopbacks. If using Caddy disable this feature or adjust your default Caddy config.
 
@@ -420,7 +421,7 @@ PATREON_PROXY=socks5h://203.0.113.5:1080
 Add `user:pass@` before the host if the proxy uses a login. For an IP whitelist, whitelist the server's IP. Most SOCKS5 proxies only carry TCP; when one can't do UDP, the relay logs an `upstream proxy` error saying `UDP ASSOCIATE` was refused.
 
 - Anyone who can open the site can get relay credentials, so everyone with the domain shares its bandwidth (a game stream is roughly 15 to 50 Mbps). Keep proxy sites with this feature enabled private.
-- The relay refuses to reach private networks, and credentials are rate limited per visitor. Behind NGINX the visitor's address is read from `X-Real-IP`.
+- The relay refuses to reach private networks, and credentials are rate limited per visitor. Behind NGINX the visitor's address is read from `CF-Connecting-IP` (for sites behind Cloudflare) falling back to `X-Real-IP`, and only from NGINX on the loopback.
 
 #### Proxy Configuration
 
@@ -599,7 +600,6 @@ This project currently uses Scramjet and Ultraviolet as web proxies adhering to 
 - <a href="https://github.com/MercuryWorkshop/wisp-protocol">Wisp Protocol</a>
 - <a href="https://github.com/MercuryWorkshop/Epoxy-Transport">EpoxyTransport</a>
 - <a href="https://github.com/MercuryWorkshop/Libcurl-Transport">libcurl-transport</a>
-- <a href="https://github.com/nautilus-os/GUST">GUST</a>
 - <a href="https://github.com/sylvieisnton/merp">Merp (Obfuscation Module)</a>
 - <a href="https://github.com/QuiteAFancyEmerald/Donglalu-Proxy-The-Second-Coming">Donglalu Proxy The Second Coming</a>
 - <a href="https://gitlab.com/fp-production/fp">The Freedom Project (Hard Fork)</a>

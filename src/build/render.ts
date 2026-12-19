@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { runnerImport } from 'vite';
 import solid from 'vite-plugin-solid';
 import { config } from '../config.ts';
@@ -13,10 +14,7 @@ import { elementIds } from '../obfuscation/classes.ts';
 import { obfuscateDocument } from '../obfuscation/documents.ts';
 import { cipherMarkup } from '../obfuscation/masks.ts';
 import { getPathAliases } from '../obfuscation/paths.ts';
-import {
-	scrubStorageKeys,
-	settingTokens,
-} from '../obfuscation/settings.ts';
+import { scrubStorageKeys, settingTokens } from '../obfuscation/settings.ts';
 import type { SiteValues } from '../site.ts';
 import {
 	obfuscationState,
@@ -32,7 +30,6 @@ import {
 } from './locales.ts';
 import { rootDataFiles } from './sources.ts';
 import { buildValues } from './values.ts';
-import { gustPageFile } from '../gust/index.ts';
 
 type Renderer = typeof import('../client/entry.tsx');
 export type LoadRenderer = () => Promise<Renderer>;
@@ -51,17 +48,19 @@ export const importRenderer: LoadRenderer = async () =>
 		})
 	).module;
 
-export async function renderDocuments(
+async function renderMatching(
 	values: SiteValues,
-	load: LoadRenderer = importRenderer
+	paths: readonly string[] | undefined,
+	load: LoadRenderer = importRenderer,
+	all = loadLocales()
 ): Promise<Record<string, string>> {
 	const renderer = await load();
-	const all = loadLocales();
 	const locales = builtLocales(all);
 	const documents = locales.flatMap((locale, index) =>
 		Object.entries(
 			renderer.renderDocuments(
-				withLocale(values, locales, locale, all[0])
+				withLocale(values, locales, locale, all[0]),
+				paths
 			)
 		)
 			.filter(([path]) => index === 0 || path !== entryPointFile)
@@ -85,16 +84,30 @@ let plainDocuments: Promise<Record<string, string>> | undefined;
 
 export function getPlainDocuments(fresh = false, load?: LoadRenderer) {
 	if (fresh || !plainDocuments)
-		plainDocuments = renderDocuments(
+		plainDocuments = renderMatching(
 			{ ...buildValues, inlineAssets: false },
+			undefined,
 			load
 		);
 	return plainDocuments;
 }
 
-export async function proxyErrorTemplates(): Promise<SiteValues['errors']> {
+async function plainDocument(path: string, load?: LoadRenderer) {
+	if (plainDocuments) return (await plainDocuments)[path];
+	return (
+		await renderMatching(
+			{ ...buildValues, inlineAssets: false },
+			[path],
+			load
+		)
+	)[path];
+}
+
+export async function proxyErrorTemplates(
+	load?: LoadRenderer
+): Promise<SiteValues['errors']> {
 	const path = 'pages/proxnav/scramjet-error.html';
-	const html = (await getPlainDocuments())[path];
+	const html = await plainDocument(path, load);
 	const allIds = elementIds();
 	const scriptId = allIds['proxy-error-script'] || 'proxy-error-script';
 	const script = new RegExp(
@@ -119,7 +132,6 @@ export async function proxyErrorTemplates(): Promise<SiteValues['errors']> {
 export async function siteRoutes(load: LoadRenderer = importRenderer) {
 	return {
 		...(await load()).pageRoutes(),
-		gust: gustPageFile,
 		...Object.fromEntries(rootDataFiles().map((file) => [file, file])),
 	};
 }
@@ -154,7 +166,8 @@ export async function renderSite({
 	head = '',
 }: RenderOptions = {}) {
 	const files: Record<string, string | Uint8Array> = {};
-	const documents = await renderDocuments(buildValues, load);
+	const all = loadLocales();
+	const documents = await renderMatching(buildValues, undefined, load, all);
 	for (const [path, document] of Object.entries(documents)) {
 		const html = head
 			? document.replace(/<head>(?:<meta charset="utf-8">)?/, `$&${head}`)
@@ -163,26 +176,35 @@ export async function renderSite({
 		// storage keys) match the renamed keys in the bundled scripts.
 		const content = scrubStorageKeys(html);
 		files[path] = isDisguisedDocument(stripLocale(path))
-			? await gzip(content)
+			? buildValues.development
+				? gzipSync(content)
+				: await gzip(content)
 			: content;
 	}
 	files[routesFile] = JSON.stringify(await siteRoutes(load));
 	files[
 		`assets/json/${getPathAliases()['files/splash.json'] || 'splash.json'}`
-	] = JSON.stringify(
-		buildValues.splash.map((text) => cipherMarkup(text))
-	);
-	const locales = builtLocales(loadLocales());
+	] = JSON.stringify(buildValues.splash.map((text) => cipherMarkup(text)));
+	const locales = builtLocales(all);
 	const root = locales[0].code;
-	const plain = await getPlainDocuments(fresh, load);
+	const plain = fresh
+		? buildValues.inlineAssets
+			? await renderMatching(
+					{ ...buildValues, inlineAssets: false },
+					['error.html'],
+					load,
+					all
+				)
+			: documents
+		: await getPlainDocuments(false, load);
 	for (const { code } of locales)
 		files[localePath(code, notFoundFile, root)] =
 			plain[localePath(code, 'error.html', root)];
 	files[localesFile] = JSON.stringify(localeManifest(locales));
-	// Make sure the settings/storage name mapping exists in the saved
-	// state even if no chunk triggered its generation first, so the
-	// server resolves the same names the bundles were built with.
-	settingTokens();
-	files[obfuscationStateFile] = JSON.stringify(obfuscationState());
+	if (!buildValues.development) {
+		// Persist the settings mapping the production bundles use.
+		settingTokens();
+		files[obfuscationStateFile] = JSON.stringify(obfuscationState());
+	}
 	return files;
 }

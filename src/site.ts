@@ -1,5 +1,6 @@
 export interface SiteValues {
 	development?: boolean;
+	managedWisp?: boolean;
 	usingSEO: boolean;
 	showSplash: boolean;
 	disguiseFiles: boolean;
@@ -281,12 +282,6 @@ export const appLibrary = Object.freeze<{ id: string; apps: AppPreset[] }[]>([
 		apps: [
 			{ name: 'Obsidian', url: 'https://playobsidian.com' },
 			{ name: 'Truffled', url: 'https://truffled.lol' },
-			{
-				name: 'GUST',
-				url: 'gust',
-				icon: 'assets/ico/wind.svg',
-				local: true,
-			},
 		],
 	},
 	{
@@ -644,6 +639,11 @@ export const credits = Object.freeze<CreditSection[]>([
 	{
 		id: 'translators',
 		people: [
+			{
+				name: 'Wageslave',
+				contributions: 'Ukrainian Translation',
+				contact: '@wageslave4life',
+			},
 			{
 				name: 'Manjit',
 				contributions: 'Italian Translation',

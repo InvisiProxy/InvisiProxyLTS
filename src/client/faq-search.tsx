@@ -1,5 +1,3 @@
-import { createSignal, createEffect } from 'solid-js';
-import { render } from 'solid-js/web';
 import { plainText } from 'build:invisiproxy';
 
 const normalizeSearch = (value: string) =>
@@ -8,37 +6,24 @@ const normalizeSearch = (value: string) =>
 		.trim()
 		.toLocaleLowerCase();
 
-function FAQSearch(props: { label?: string; placeholder?: string }) {
-	const [query, setQuery] = createSignal('');
-	const entries = [...document.querySelectorAll<HTMLElement>('#faqs > div')];
-	createEffect(() => {
-		const search = normalizeSearch(query());
-		for (const entry of entries) {
-			const heading = plainText(
-				entry.firstElementChild?.textContent || ''
-			);
-			entry.style.display = normalizeSearch(heading).includes(search)
-				? ''
-				: 'none';
-		}
-	});
-	return (
-		<input
-			class="faq-search"
-			type="search"
-			aria-label={props.label}
-			autocomplete="off"
-			spellcheck={false}
-			placeholder={props.placeholder}
-			value={query()}
-			onInput={(event) => setQuery(event.currentTarget.value)}
-		/>
+const input = document.querySelector<HTMLInputElement>(
+	'#faq-search-root input'
+);
+if (input) {
+	const entries = Array.from(
+		document.querySelectorAll<HTMLElement>('#faqs > div'),
+		(entry) => ({
+			entry,
+			heading: normalizeSearch(
+				plainText(entry.firstElementChild?.textContent || '')
+			),
+		})
 	);
-}
-
-const root = document.getElementById('faq-search-root');
-if (root) {
-	const { label, placeholder } = root.dataset;
-	root.replaceChildren();
-	render(() => <FAQSearch label={label} placeholder={placeholder} />, root);
+	const filter = () => {
+		const search = normalizeSearch(input.value);
+		for (const { entry, heading } of entries)
+			entry.style.display = heading.includes(search) ? '' : 'none';
+	};
+	input.addEventListener('input', filter);
+	filter();
 }

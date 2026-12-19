@@ -18,7 +18,7 @@ export default function Header() {
 					title={translate('header.homeTitle')}
 				>
 					{' '}
-					InvisiProxy v8.4.x{' '}
+					InvisiProxy v8.5.x{' '}
 				</a>
 			</div>
 			<div class="navbar-group">

@@ -2,6 +2,7 @@ import { route, translate, values } from '../document-helpers.tsx';
 import { settingKey } from '../../obfuscation/settings.ts';
 import FingerprintSettings from './FingerprintSettings.tsx';
 import {
+	EngineSelect,
 	SettingsSection,
 	SettingToggle,
 	TransportSelect,
@@ -56,6 +57,10 @@ export default function Settings() {
 						<TransportSelect
 							id="settings-transport"
 							containerId="transport-setting"
+						/>
+						<EngineSelect
+							id="settings-engine"
+							containerId="engine-setting"
 						/>
 						<VersionSelect
 							id="settings-version"

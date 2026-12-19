@@ -1,7 +1,7 @@
 import { basename, extname, join } from 'node:path';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import ts from 'typescript';
-import { config } from '../config.ts';
+import * as ts from 'typescript';
+import { config, obfuscationEnabled } from '../config.ts';
 import { projectDir } from '../constants.ts';
 import { externalPages } from '../server/links.ts';
 import { withoutFlaggedWords } from './flagged-words.ts';
@@ -17,7 +17,7 @@ const apiEndpoints = ['link', 'clear', 'units'] as const;
 type Links = Record<string, string | Record<string, string>>;
 
 export function getPathAliases(): Record<string, string> {
-	if (config.usingSEO) return {};
+	if (!obfuscationEnabled()) return {};
 	const state = obfuscationState();
 	if (Object.keys(state.aliases).length) return state.aliases;
 	const keys = new Set<string>();
@@ -42,7 +42,6 @@ export function getPathAliases(): Record<string, string> {
 		ts.forEachChild(node, visit);
 	}
 	visit(source);
-	keys.add('gust');
 	for (const [name, target] of Object.entries(externalPages)) {
 		keys.add(name);
 		if (typeof target !== 'string')
@@ -72,7 +71,9 @@ export function getPathAliases(): Record<string, string> {
 			: []
 	)
 		.filter((file) => extname(file) && !file.endsWith('.map'))
-		.map((file) => basename(file).replace(/\.ts$/, '.js'));
+		.map((file) =>
+			basename(file).replace(/\.ts$/, '.js').replace(/\.gz$/, '')
+		);
 	files.push(
 		'sw.js',
 		'sw-blacklist.js',
@@ -94,7 +95,6 @@ export function getPathAliases(): Record<string, string> {
 		'controller3.api.js',
 		'controller3.inject.js',
 		'controller3.sw.js',
-		'wind.svg',
 		'fa-brands-400.woff2',
 		'fa-regular-400.woff2',
 		'fa-solid-900.woff2',

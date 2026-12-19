@@ -17,6 +17,7 @@ import {
 	PageScripts,
 } from '../components/HeadScripts.tsx';
 import HeadContent from '../components/HeadContent.tsx';
+import SocialMeta from '../components/SocialMeta.tsx';
 import AntiExfil from '../components/AntiExfil.tsx';
 import Header from '../components/Header.tsx';
 import Footer from '../components/Footer.tsx';
@@ -592,41 +593,12 @@ export function Head() {
 					name="Keywordss"
 					content="web proxy, free web proxy, proxy web browser, proxy web, proxy web page, proxy for web, secure proxy, unblock websites, free proxy, bypass censorship, unblock Chromebook, proxy service, online security, private browsing, unblock social media, access blocked content, proxy server, internet freedom, unblock at school, unblock at work"
 				/>
-				<meta property="og:site_name" content="InvisiProxy LTS" />
-				<meta property="og:title" content={translate('home.title')} />
-				<meta property="og:type" content="website" />
-				<meta
-					property="og:description"
-					content={translate('home.ogDescription')}
-				/>
 			</SEO>
-			<meta property="og:image" content={route('assets/img/hero.webp')} />
-			<meta
-				property="og:image:secure_url"
-				content={route('assets/img/hero.webp')}
+			<SocialMeta
+				title={translate('home.title')}
+				description={translate('home.ogDescription')}
+				twitterDescription={translate('home.twitterDescription')}
 			/>
-			<SEO>
-				<meta
-					property="og:image:alt"
-					content={translate('common.logoAlt')}
-				/>
-				<meta name="twitter:card" content="summary_large_image" />
-				<meta name="twitter:site" content="@titaniumnetdev" />
-				<meta name="twitter:creator" content="@titaniumnetdev" />
-				<meta name="twitter:title" content={translate('home.title')} />
-				<meta
-					name="twitter:description"
-					content={translate('home.twitterDescription')}
-				/>
-				<meta
-					name="twitter:image"
-					content={route('assets/img/hero.webp')}
-				/>
-				<meta
-					name="twitter:image:alt"
-					content={translate('common.logoAlt')}
-				/>
-			</SEO>
 			<meta name="msapplication-TileColor" content="#b4213b" />
 			<meta
 				name="msapplication-TileImage"

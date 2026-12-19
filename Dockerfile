@@ -18,10 +18,12 @@ RUN apk add --no-cache curl \
 
 FROM base AS deps
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY vendor/rammerhead-1.3.1 ./vendor/rammerhead-1.3.1
 RUN pnpm install --frozen-lockfile --prod
 
 FROM base AS build
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY vendor/rammerhead-1.3.1 ./vendor/rammerhead-1.3.1
 RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm exec vite build --configLoader native
@@ -29,7 +31,7 @@ RUN pnpm exec vite build --configLoader native
 FROM node:26-alpine
 LABEL org.opencontainers.image.title="InvisiProxy LTS" \
       org.opencontainers.image.description="An effective, privacy-focused web proxy service" \
-      org.opencontainers.image.version="8.4.2" \
+      org.opencontainers.image.version="8.5.2" \
       org.opencontainers.image.authors="InvisiProxy Team" \
       org.opencontainers.image.source="https://github.com/InvisiProxy/InvisiProxyLTS"
 RUN apk add --no-cache tor

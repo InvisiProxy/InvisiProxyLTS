@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import type { Root } from 'postcss';
-import { config } from '../config.ts';
+import { obfuscationEnabled } from '../config.ts';
 import { projectDir } from '../constants.ts';
 import { type FontCipher, homoglyphs, letters } from '../site.ts';
 import { obfuscationState, saveObfuscationState } from './state.ts';
@@ -147,7 +147,7 @@ const preloadedFonts = () =>
 		.map(cipherName);
 
 export function fontCipher(): FontCipher {
-	if (config.usingSEO)
+	if (!obfuscationEnabled())
 		return {
 			key: '',
 			tag: '',
@@ -179,13 +179,14 @@ export function fontCipher(): FontCipher {
 
 export function fontFaceRules() {
 	const { families } = fontCipher();
+	const patchFonts = obfuscationEnabled();
 	const rule = (
 		face: FontFace,
 		family: string,
 		file: string,
 		display: string
 	) =>
-		`@font-face{font-family:"${family}";font-style:${face.style};font-weight:${face.weight};font-display:${display};src:url("/assets/webfonts/${file}") format("woff2");unicode-range:${face.letters && !config.usingSEO ? `${face.range},${homoglyphRange}` : face.range || 'U+0-10FFFF'}}`;
+		`@font-face{font-family:"${family}";font-style:${face.style};font-weight:${face.weight};font-display:${display};src:url("/assets/webfonts/${file}") format("woff2");unicode-range:${face.letters && patchFonts ? `${face.range},${homoglyphRange}` : face.range || 'U+0-10FFFF'}}`;
 	return [
 		...fontFaces().filter((face) => !face.letters),
 		...fontFaces().filter((face) => face.letters),
@@ -479,7 +480,7 @@ export function builtFonts() {
 	const { key } = fontCipher();
 	if (built && builtKey === key) return built;
 	builtKey = key;
-	built = config.usingSEO
+	built = !key
 		? Promise.resolve(
 				fontSources().map(({ name, source }): [string, Uint8Array] => [
 					name,

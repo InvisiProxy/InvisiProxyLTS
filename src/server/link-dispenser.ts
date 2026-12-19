@@ -12,21 +12,16 @@ import {
 	maxTrackedClients,
 	projectDir,
 } from '../constants.ts';
+import { visitorIp } from './visitor.ts';
 
 const linksFile = pathToFileURL(resolve(projectDir, config.mirrorLinksFile));
-const loopback = /^(?:::ffff:)?127\.|^::1$/;
 
 export type ClientIp = (req: IncomingMessage) => string | undefined;
 
-// A reverse proxy on the same host makes every request arrive from loopback,
-// so only then is its X-Real-IP header the visitor's address.
-export const defaultClientIp: ClientIp = (req) => {
-	const remote = req.socket.remoteAddress ?? '';
-	const forwarded = req.headers['x-real-ip'];
-	return loopback.test(remote) && typeof forwarded === 'string'
-		? forwarded.trim()
-		: remote;
-};
+// The visitor's address, trusted only from the loopback reverse proxy: the
+// Cloudflare stamp first for sites behind it, then NGINX's X-Real-IP
+// (see visitor.ts).
+export const defaultClientIp: ClientIp = visitorIp;
 
 function json(
 	res: ServerResponse,
@@ -87,24 +82,17 @@ function ipv6Groups(ip: string) {
 	);
 }
 
-// `client` is who the cooldown applies to; `area` is the wider network that
-// shares one assigned link, so rotating addresses inside an ISP allocation
-// (an IPv6 /32 or an IPv4 /16) never reveals a second mirror.
-export function clientKeys(address: string) {
+// A client is an IPv4 address or an IPv6 /64. It keys the cooldown and the
+// assigned link alike, so rotating addresses inside one IPv6 allocation never
+// reveals a second mirror.
+export function clientKey(address: string) {
 	const ip = address.replace(/%.*$/, '').replace(/^::ffff:(?=[\d.]+$)/i, '');
-	if (isIPv4(ip))
-		return { client: ip, area: ip.split('.').slice(0, 2).join('.') };
-	if (isIPv6(ip)) {
-		const groups = ipv6Groups(ip);
-		return {
-			client: `${groups.slice(0, 4).join(':')}::/64`,
-			area: `${groups.slice(0, 2).join(':')}::/32`,
-		};
-	}
-	return { client: ip, area: ip };
+	if (isIPv4(ip)) return ip;
+	if (isIPv6(ip)) return `${ipv6Groups(ip).slice(0, 4).join(':')}::/64`;
+	return ip;
 }
 
-// Rendezvous hashing: removing a dead link only moves the areas that had it.
+// Rendezvous hashing: removing a dead link only moves the clients that had it.
 function assignedLink(
 	links: string[],
 	area: string,
@@ -142,8 +130,8 @@ export function createLinkDispenser(
 	const key = randomBytes(32);
 	// Ordered oldest first: every request re-inserts its client.
 	const requests = new Map<string, number>();
-	// When each client was last dispensed a link, oldest first, to count
-	// against the daily limit.
+	// Links each client was dispensed, oldest first; entries from before the
+	// current day don't count against the daily limit.
 	const dispensed = new Map<string, number[]>();
 	let cached: { mtimeMs: number; size: number; links: string[] } | undefined;
 
@@ -160,8 +148,10 @@ export function createLinkDispenser(
 
 	return async (req: IncomingMessage, res: ServerResponse) => {
 		req.resume();
-		const { client, area } = clientKeys(clientIp(req) || '');
+		const client = clientKey(clientIp(req) || '');
 		const now = Date.now();
+		// The daily limit runs on the same UTC day as the assignment epoch.
+		const dayStart = Math.floor(now / linkRotationMs) * linkRotationMs;
 		const nextRequest = requests.get(client) || 0;
 		if (nextRequest > now)
 			return json(
@@ -184,7 +174,7 @@ export function createLinkDispenser(
 		// expired ones, and a flood of fresh addresses can't lock others out.
 		for (const [tracked, served] of dispensed) {
 			if (
-				served.some((at) => at > now - linkRotationMs) &&
+				served.some((at) => at >= dayStart) &&
 				dispensed.size < maxClients
 			)
 				break;
@@ -195,7 +185,7 @@ export function createLinkDispenser(
 			const links = await loadLinks();
 			if (links.length) {
 				const served = (dispensed.get(client) ?? []).filter(
-					(at) => at > now - linkRotationMs
+					(at) => at >= dayStart
 				);
 				if (served.length >= dailyLimit && dailyLimit > 0)
 					return json(
@@ -205,8 +195,9 @@ export function createLinkDispenser(
 							error: `You can only receive ${dailyLimit} mirror links per day. Please try again later.`,
 						},
 						{
+							// Exactly how long until the allowance resets that day.
 							'Retry-After': Math.ceil(
-								(served[0] + linkRotationMs - now) / 1000
+								(dayStart + linkRotationMs - now) / 1000
 							),
 						}
 					);
@@ -214,7 +205,7 @@ export function createLinkDispenser(
 				return json(res, 200, {
 					link: assignedLink(
 						links,
-						area,
+						client,
 						Math.floor(now / linkRotationMs),
 						key
 					),

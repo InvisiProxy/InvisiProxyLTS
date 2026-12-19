@@ -9,7 +9,8 @@
 			"!!**/.git",
 			"!!**/node_modules",
 			"!!views/dist",
-			"!!views/dist-new"
+			"!!views/dist-new",
+			"!!vendor"
 		]
 	},
 	"formatter": {

@@ -42,7 +42,6 @@ import {
       return undefined;
     }
   };
-
   const byId = (id) => document.getElementById(id);
   const loaderDismiss = () => loader?.getElementsByClassName('loader-dismiss')[0];
   const closedRoot = (host, sheet, ...children) => {
@@ -169,6 +168,7 @@ import {
   };
 
   const retryError = (tab, doc) => {
+    if (bundle.engine === 'rammerhead') return false;
     const failed = doc.head?.querySelector("meta[itemprop='http-status'][content='404']");
     if (!failed) {
       tab.errors = 0;
@@ -188,9 +188,13 @@ import {
         return;
       }
       applySandbox(tab.iframe);
-      tab.iframe.contentWindow.addEventListener('beforeunload', () =>
-        setLoading(tab, true)
-      );
+      try {
+        tab.iframe.contentWindow.addEventListener('beforeunload', () =>
+          setLoading(tab, true)
+        );
+      } catch {
+        // Cross-origin frame (Rammerhead error/redirect pages).
+      }
       const update = () => {
         if (doc.readyState !== 'complete') setLoading(tab, true);
         else if (!retryError(tab, doc)) setLoading(tab, false);
@@ -223,6 +227,7 @@ import {
   };
 
   const isolateFor = (url) => {
+    if (bundle.engine === 'rammerhead') return false;
     if (
       crossOriginIsolated ||
       !autoSiteFixes(url) ||
@@ -322,8 +327,8 @@ import {
   const closeTab = (tab) => {
     const index = tabs.indexOf(tab);
     tabs.splice(index, 1);
-    const frames = bundle.controller.frames;
-    if (frames.includes(tab.frame)) frames.splice(frames.indexOf(tab.frame), 1);
+    const frames = bundle.controller?.frames;
+    if (frames?.includes(tab.frame)) frames.splice(frames.indexOf(tab.frame), 1);
     tab.iframe.remove();
     tab.chip.remove();
     if (tab === active) {
@@ -416,6 +421,8 @@ import {
 
   const traverse = (back) => {
     if (!active) return;
+    if (bundle.engine === 'rammerhead')
+      return back ? active.frame.back() : active.frame.forward();
     const navigation = navigationOf(active);
     if (!navigation) return back ? active.frame.back() : active.frame.forward();
     if (!(back ? navigation.canGoBack : navigation.canGoForward)) return;
@@ -539,5 +546,21 @@ import {
   };
 
   if (window.$invisiScramjet?.ready) start();
-  else window.addEventListener('s-ready', start, { once: true });
+  else {
+    const showError = (error) => {
+      if (loaderText) {
+        loaderText.setAttribute('role', 'alert');
+        loaderText.textContent =
+          error?.message || 'The proxy could not start. Reload to try again.';
+      }
+      loader?.querySelector('.loader-w')?.remove();
+    };
+    if (window.$invisiScramjetError) showError(window.$invisiScramjetError);
+    else {
+      window.addEventListener('s-ready', start, { once: true });
+      window.addEventListener('s-error', (event) => showError(event.detail), {
+        once: true,
+      });
+    }
+  }
 })();

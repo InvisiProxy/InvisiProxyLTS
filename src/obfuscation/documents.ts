@@ -1,6 +1,6 @@
 import { minify } from 'html-minifier-terser';
 import { parse, type DefaultTreeAdapterTypes } from 'parse5';
-import { config } from '../config.ts';
+import { obfuscationEnabled } from '../config.ts';
 import {
 	classNames,
 	elementIds,
@@ -46,7 +46,7 @@ function rewriteAttribute(
 }
 
 export async function obfuscateDocument(html: string, name: string) {
-	if (config.usingSEO) return html;
+	if (!obfuscationEnabled()) return html;
 	const edits: { start: number; end: number; source: string }[] = [];
 	const names = classNames();
 	const ids = elementIds();

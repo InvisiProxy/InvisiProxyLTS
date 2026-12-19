@@ -27,7 +27,7 @@ const rail = (provider: string, extra: Record<string, unknown>) => ({
 });
 
 describe('Ads', () => {
-	test('Domains match their apex and www by default, plus any listed or wildcard hosts.', async (t) => {
+	test('Domains match their apex and www by default, listed or wildcard hosts extend them, and hosts with no match get nothing unless a fallback exists.', async (t) => {
 		const { forHost } = await adsFile(t, {
 			sites: {
 				'example.com': { meta: { monetag: 'one' } },
@@ -45,18 +45,15 @@ describe('Ads', () => {
 		assert.match(tag('deep.sub.mirror.net') ?? '', /two/);
 		assert.match(tag('mirror.net') ?? '', /two/);
 		assert.match(tag('shop.example.com') ?? '', /fallback/);
-	});
 
-	test('Hosts with no matching domain and no fallback get no ads.', async (t) => {
-		const { forHost } = await adsFile(t, {
+		const strict = await adsFile(t, {
 			defaults: { meta: { monetag: 'shared' } },
 			sites: { 'example.com': {} },
 		});
-		assert.equal(forHost('other.org'), undefined);
-		assert.match(forHost('example.com')?.head ?? '', /shared/);
+		assert.equal(strict.forHost('other.org'), undefined);
 	});
 
-	test('Sites inherit the defaults and can mix every provider in one placement.', async (t) => {
+	test('Sites inherit the defaults, mix every provider in one placement, and invalid units are dropped.', async (t) => {
 		const { forHost } = await adsFile(t, {
 			defaults: {
 				meta: { monetag: 'shared' },
@@ -73,6 +70,27 @@ describe('Ads', () => {
 							rail('adsterra', { key: 'abc123', weight: 3 }),
 							rail('adcash', { zone: '999' }),
 							rail('html', { html: '<a href="#">House</a>' }),
+						],
+						loader: [
+							{
+								provider: 'adsense',
+								slot: '1',
+								width: 300,
+								height: 250,
+							},
+							{
+								provider: 'adsterra',
+								key: 'x"><script>',
+								width: 300,
+								height: 250,
+							},
+							{ provider: 'adcash', zone: '5' },
+							{
+								provider: 'adcash',
+								zone: '5',
+								width: 300,
+								height: 250,
+							},
 						],
 					},
 				},
@@ -105,48 +123,14 @@ describe('Ads', () => {
 		);
 		assert.match(frames[1], /aclib\.runBanner\(\{"zoneId":"999"\}\);/);
 		assert.match(frames[2], /House/);
-		assert.match(
-			ads.client.units.banner?.[0].html ?? '',
-			/"zoneId":"222"/
-		);
-	});
+		assert.match(ads.client.units.banner?.[0].html ?? '', /"zoneId":"222"/);
 
-	test('Invalid units and unknown providers are dropped.', async (t) => {
-		const { forHost } = await adsFile(t, {
-			sites: {
-				'example.com': {
-					units: {
-						loader: [
-							{
-								provider: 'adsense',
-								slot: '1',
-								width: 300,
-								height: 250,
-							},
-							{
-								provider: 'adsterra',
-								key: 'x"><script>',
-								width: 300,
-								height: 250,
-							},
-							{ provider: 'adcash', zone: '5' },
-							{
-								provider: 'adcash',
-								zone: '5',
-								width: 300,
-								height: 250,
-							},
-						],
-					},
-				},
-			},
-		});
-		const loader = forHost('example.com')?.client.units.loader ?? [];
+		const loader = ads.client.units.loader ?? [];
 		assert.equal(loader.length, 1);
 		assert.match(loader[0].html, /"zoneId":"5"/);
 	});
 
-	test('Adcash runs each bring aclib along, and scripts stay off the proxy frame unless allowed.', async (t) => {
+	test('Adcash runs each bring aclib along, scripts stay off the proxy frame unless allowed, and grouped scripts share a pick per entry.', async (t) => {
 		const { forHost } = await adsFile(t, {
 			sites: {
 				'example.com': {
@@ -190,10 +174,8 @@ describe('Ads', () => {
 		assert.equal(scripts[4].src, 'https://tag.example/tag.min.js');
 		assert.deepEqual(scripts[4].attributes, { 'data-zone': '7' });
 		assert.equal(scripts[4].group, undefined);
-	});
 
-	test('Grouped scripts share a pick per entry, with Adcash weighted lower by default.', async (t) => {
-		const { forHost } = await adsFile(t, {
+		const grouped = await adsFile(t, {
 			sites: {
 				'example.com': {
 					scripts: [
@@ -223,9 +205,9 @@ describe('Ads', () => {
 				},
 			},
 		});
-		const scripts = forHost('example.com')?.client.scripts ?? [];
+		const picks = grouped.forHost('example.com')?.client.scripts ?? [];
 		assert.deepEqual(
-			scripts.map(({ group, pick, weight }) => [group, pick, weight]),
+			picks.map(({ group, pick, weight }) => [group, pick, weight]),
 			[
 				['pop', 0, 2],
 				['pop', 1, 1],
@@ -236,7 +218,7 @@ describe('Ads', () => {
 		);
 	});
 
-	test('Edits to the file are picked up without a restart.', async (t) => {
+	test('Edits to the file are picked up without a restart, and verification tags go into plain HTML but leave gzipped pages alone.', async (t) => {
 		const { file, forHost } = await adsFile(t, {
 			sites: { 'example.com': { meta: { monetag: 'before' } } },
 		});
@@ -250,9 +232,7 @@ describe('Ads', () => {
 		const later = new Date(Date.now() + 5000);
 		await utimes(file, later, later);
 		assert.match(forHost('example.com')?.head ?? '', /after!/);
-	});
 
-	test('Verification tags go into plain HTML but leave gzipped pages alone.', () => {
 		const head = '<meta name="monetag" content="x">';
 		assert.equal(
 			withHead('<html><head><meta charset="utf-8"><title>', head),

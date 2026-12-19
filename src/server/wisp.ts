@@ -144,5 +144,3 @@ export function wispRegion(url: string | null | undefined): string | null {
 		) ?? null
 	);
 }
-export const isWispRequest = (url: string | null | undefined) =>
-	wispRegion(url) !== null;

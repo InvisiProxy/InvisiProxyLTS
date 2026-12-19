@@ -460,6 +460,13 @@ proxySettings:
   randomizeFingerprintDescription: >-
     Uses a random desktop browser for each tab session and adds noise to
     canvas, WebGL, CPU and memory readings. May break some sites.
+  proxyEngine: Proxy Engine
+  proxyEngineDescription: >-
+    Scramjet is the default engine. Rammerhead is an alternative that rewrites
+    pages on the server. Switching reloads the page and reconnects your tabs.
+  engines:
+    scramjet: Scramjet
+    rammerhead: Rammerhead 1.3.1
   proxyVersion: Proxy Version
   proxyVersionDescription: >-
     Scramjet V3 (Beta) is the newest release; switch to Scramjet 2.1.0 if a
@@ -1279,6 +1286,20 @@ apps:
     ai: AI
     education: Education
     opensource: Open source
+  custom:
+    category: Custom
+    add: Add app
+    title: Add a custom app
+    name: Name
+    namePlaceholder: My app
+    url: Website URL
+    icon: Icon URL (optional)
+    save: Add
+    cancel: Cancel
+    remove: Remove app
+    invalidName: Enter a name for the app.
+    invalidUrl: Enter a valid http:// or https:// website URL.
+    limit: You can add up to 20 custom apps. Remove one first.
 
 partners:
   title: Partner Services

@@ -11,7 +11,7 @@ import {
 	linkRotationMs,
 } from '../../src/constants.ts';
 import {
-	clientKeys,
+	clientKey,
 	createLinkDispenser,
 	defaultClientIp,
 	type DispenserOptions,
@@ -49,7 +49,7 @@ async function dispenser(
 }
 
 describe('Mirror link API', () => {
-	test('Only valid links are handed out, and edits to the list are picked up without a restart.', async (t) => {
+	test('Only valid links are handed out, a missing or empty list returns a generic error, and edits are picked up without a restart.', async (t) => {
 		const { request, file } = await dispenser(
 			t,
 			'# SECRET_COMMENT\njavascript:alert(1)\nhttps://user:secret@example.com\n  https://one.example/  \n'
@@ -65,9 +65,7 @@ describe('Mirror link API', () => {
 			(await request('192.0.2.9')).json().link,
 			'https://restocked.example/'
 		);
-	});
 
-	test('A missing or empty list returns a generic error that does not leak the file.', async (t) => {
 		for (const contents of [undefined, '', '# SECRET\nnot a URL']) {
 			const { request } = await dispenser(t, contents);
 			const response = await request();
@@ -77,7 +75,7 @@ describe('Mirror link API', () => {
 		}
 	});
 
-	test('The cooldown applies to each client and ignores forwarded headers.', async (t) => {
+	test('The cooldown applies to each client, ignores forwarded headers, and covers an IPv6 /64 and IPv4-mapped addresses.', async (t) => {
 		t.mock.timers.enable({ apis: ['Date'], now: 1000 });
 		const { request } = await dispenser(t, 'https://one.example/');
 		assert.equal((await request()).statusCode, 200);
@@ -89,9 +87,15 @@ describe('Mirror link API', () => {
 		assert.equal((await request('192.0.2.2')).statusCode, 200);
 		t.mock.timers.tick(60_000);
 		assert.equal((await request()).statusCode, 200);
+
+		assert.equal((await request('2001:db8:1:2::1')).statusCode, 200);
+		assert.equal((await request('2001:db8:1:2:ffff::9')).statusCode, 429);
+		assert.equal((await request('2001:db8:1:3::1')).statusCode, 200);
+		assert.equal((await request('::ffff:192.0.2.1')).statusCode, 429);
 	});
 
-	test('Every address in a network area gets the same link, so rotating addresses never reveals another mirror.', async (t) => {
+	test('Every address is assigned its own link, spread across mirrors.', async (t) => {
+		t.mock.timers.enable({ apis: ['Date'], now: 1000 });
 		const { request } = await dispenser(t, mirrors.join('\n'));
 		const link = async (ip: string) => (await request(ip)).json().link;
 		const ipv4 = new Set<string>();
@@ -100,18 +104,17 @@ describe('Mirror link API', () => {
 			ipv4.add(await link(`198.51.${i}.${i + 1}`));
 			ipv6.add(await link(`2001:db8:${i.toString(16)}:${i}::1`));
 		}
-		assert.equal(ipv4.size, 1);
-		assert.equal(ipv6.size, 1);
+		assert.ok(ipv4.size > 1, 'IPv4 clients should spread across mirrors.');
+		assert.ok(ipv6.size > 1, 'IPv6 clients should spread across mirrors.');
 
-		const areas = new Set<string>();
-		for (let i = 0; i < 40; i++) areas.add(await link(`10.${i}.0.1`));
-		assert.ok(
-			areas.size > 1,
-			'Different areas should spread across mirrors.'
-		);
+		// One IPv6 allocation still shares an assignment, like the cooldown.
+		t.mock.timers.tick(linkCooldownMs);
+		const allocated = await link('2001:db8:1:2:ffff::9');
+		t.mock.timers.tick(linkCooldownMs);
+		assert.equal(await link('2001:db8:1:2::1'), allocated);
 	});
 
-	test('Removing a link only moves the areas that were assigned it, and assignments rotate daily.', async (t) => {
+	test('Removing a link only moves the clients that were assigned it, and assignments rotate daily.', async (t) => {
 		t.mock.timers.enable({ apis: ['Date'], now: 1000 });
 		const { request, file } = await dispenser(t, mirrors.join('\n'));
 		const assign = async () => {
@@ -164,55 +167,68 @@ describe('Mirror link API', () => {
 		assert.equal((await request()).statusCode, 200);
 	});
 
-	test('The cooldown covers an IPv6 /64 and IPv4-mapped addresses.', async (t) => {
+	test('A new day restores the allowance for a capped client.', async (t) => {
+		// One minute before UTC midnight: the Retry-After is the wait until
+		// the day resets, not a full day.
+		t.mock.timers.enable({ apis: ['Date'], now: linkRotationMs - 60_000 });
 		const { request } = await dispenser(t, 'https://one.example/');
-		assert.equal((await request('2001:db8:1:2::1')).statusCode, 200);
-		assert.equal((await request('2001:db8:1:2:ffff::9')).statusCode, 429);
-		assert.equal((await request('2001:db8:1:3::1')).statusCode, 200);
-		assert.equal((await request('::ffff:192.0.2.7')).statusCode, 200);
-		assert.equal((await request('192.0.2.7')).statusCode, 429);
+		assert.equal((await request()).statusCode, 200);
+		t.mock.timers.tick(linkCooldownMs);
+		assert.equal((await request()).statusCode, 200);
+		t.mock.timers.tick(linkCooldownMs);
+		const capped = await request();
+		assert.equal(capped.statusCode, 429);
+		assert.equal(Number(capped.headers['retry-after']), 50);
+		t.mock.timers.tick(60_000);
+		assert.equal((await request()).statusCode, 200);
 	});
 
-	test('Client keys group addresses by cooldown client and assignment area.', () => {
-		assert.deepEqual(clientKeys('::ffff:203.0.113.5'), {
-			client: '203.0.113.5',
-			area: '203.0',
-		});
-		assert.deepEqual(clientKeys('2001:DB8:abcd:0012::1'), {
-			client: '2001:db8:abcd:12::/64',
-			area: '2001:db8::/32',
-		});
-		assert.deepEqual(clientKeys('2001:db8::'), {
-			client: '2001:db8:0:0::/64',
-			area: '2001:db8::/32',
-		});
-		assert.deepEqual(clientKeys('64:ff9b::192.0.2.1'), {
-			client: '64:ff9b:0:0::/64',
-			area: '64:ff9b::/32',
-		});
-		assert.deepEqual(clientKeys('fe80::1%eth0'), {
-			client: 'fe80:0:0:0::/64',
-			area: 'fe80:0::/32',
-		});
-		assert.deepEqual(clientKeys(''), { client: '', area: '' });
+	test('A client is an IPv4 address or an IPv6 /64.', () => {
+		assert.equal(clientKey('::ffff:203.0.113.5'), '203.0.113.5');
+		assert.equal(
+			clientKey('2001:DB8:abcd:0012::1'),
+			'2001:db8:abcd:12::/64'
+		);
+		assert.equal(clientKey('2001:db8::'), '2001:db8:0:0::/64');
+		assert.equal(clientKey('64:ff9b::192.0.2.1'), '64:ff9b:0:0::/64');
+		assert.equal(clientKey('fe80::1%eth0'), 'fe80:0:0:0::/64');
+		assert.equal(clientKey(''), '');
 	});
 
-	test('X-Real-IP is only trusted from a reverse proxy on loopback.', () => {
-		const request = (remoteAddress: string, realIp?: string) =>
+	test('The visitor address is only trusted from a reverse proxy on loopback, with Cloudflare first.', () => {
+		const request = (
+			remoteAddress: string,
+			headers: Record<string, string> = {}
+		) =>
 			({
 				socket: { remoteAddress },
-				headers: realIp ? { 'x-real-ip': realIp } : {},
+				headers,
 			}) as unknown as IncomingMessage;
 		assert.equal(
-			defaultClientIp(request('127.0.0.1', '203.0.113.9')),
+			defaultClientIp(
+				request('127.0.0.1', {
+					'cf-connecting-ip': '198.51.100.7',
+					'x-real-ip': '203.0.113.9',
+				})
+			),
+			'198.51.100.7'
+		);
+		assert.equal(
+			defaultClientIp(
+				request('127.0.0.1', { 'x-real-ip': '203.0.113.9' })
+			),
 			'203.0.113.9'
 		);
 		assert.equal(
-			defaultClientIp(request('::1', '203.0.113.9')),
-			'203.0.113.9'
+			defaultClientIp(
+				request('::1', { 'cf-connecting-ip': '198.51.100.7' })
+			),
+			'198.51.100.7'
 		);
 		assert.equal(
-			defaultClientIp(request('198.51.100.4', '203.0.113.9')),
+			defaultClientIp(
+				request('198.51.100.4', { 'cf-connecting-ip': '1.2.3.4' })
+			),
 			'198.51.100.4'
 		);
 		assert.equal(defaultClientIp(request('127.0.0.1')), '127.0.0.1');

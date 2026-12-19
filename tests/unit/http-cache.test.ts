@@ -46,7 +46,7 @@ describe('HTTP cache guard', () => {
 				`${headers}`
 			);
 		}
-		
+
 		assert.equal(
 			skipHttpCache(
 				'iframe',

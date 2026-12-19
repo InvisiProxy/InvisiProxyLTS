@@ -45,7 +45,7 @@ describe('Experimental site fixes', () => {
 			assert.equal(autoSiteFixes(url), false, url);
 	});
 
-	test('Worker scripts are rewritten once and HEAD requests skip the cache.', async () => {
+	test('Worker scripts are rewritten once and HEAD requests skip the cache, keeping headers while dropping the body.', async () => {
 		const run = async (active: boolean) => {
 			const seen: string[] = [];
 			const handler = {
@@ -81,9 +81,23 @@ describe('Experimental site fixes', () => {
 			'GET script default',
 			'HEAD  default',
 		]);
+
+		let cancelled = false;
+		const body = new ReadableStream({
+			cancel() {
+				cancelled = true;
+			},
+		});
+		const response = headlessBody(
+			new Response(body, { headers: { 'content-length': '16777216' } })
+		);
+		await new Promise((resolve) => setTimeout(resolve));
+		assert.equal(response.body, null);
+		assert.equal(response.headers.get('content-length'), '16777216');
+		assert.equal(cancelled, true);
 	});
 
-	test('File downloads are recognized from the response, without site-specific rules.', () => {
+	test('File downloads are recognized from the response without site-specific rules, and only the HTML text type is treated as rewritable HTML.', async () => {
 		const response = (url: string, headers?: HeadersInit) => ({
 			url: new URL(url),
 			headers: new Headers(headers),
@@ -135,9 +149,7 @@ describe('Experimental site fixes', () => {
 				false,
 				page.url.href
 			);
-	});
 
-	test('Only the HTML text type is treated as rewritable HTML.', () => {
 		for (const type of [
 			'text/html',
 			'TEXT/HTML',
@@ -151,22 +163,6 @@ describe('Experimental site fixes', () => {
 			null,
 		])
 			assert.equal(isHtmlContentType(type), false, String(type));
-	});
-
-	test('A HEAD answered by a GET keeps its headers and drops its body.', async () => {
-		let cancelled = false;
-		const body = new ReadableStream({
-			cancel() {
-				cancelled = true;
-			},
-		});
-		const response = headlessBody(
-			new Response(body, { headers: { 'content-length': '16777216' } })
-		);
-		await new Promise((resolve) => setTimeout(resolve));
-		assert.equal(response.body, null);
-		assert.equal(response.headers.get('content-length'), '16777216');
-		assert.equal(cancelled, true);
 	});
 
 	test('Cache keys stay on the real site without ever fetching outside the proxy.', async () => {

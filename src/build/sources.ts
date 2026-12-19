@@ -1,7 +1,6 @@
 import { existsSync, lstatSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { scramjetPath } from '@mercuryworkshop/scramjet/path';
-import { config } from '../config.ts';
 import { projectDir } from '../constants.ts';
 import { getPathAliases } from '../obfuscation/paths.ts';
 
@@ -36,18 +35,19 @@ const vendorDirs: [
 		modulePath('@mercuryworkshop/scramjet-controller/dist'),
 		['controller.api.js', 'controller.inject.js', 'controller.sw.js'],
 	],
-	// Scramjet v3 (the continuous build; see vendor/README.md). The files
-	// are renamed so both versions can be served at once under their own
+	// Scramjet v3, installed under the `scramjet3` alias because 2.1.0 is
+	// already the `@mercuryworkshop/scramjet` dependency. The files are
+	// renamed so both versions can be served at once under their own
 	// aliases: scramjet3.js, controller3.api.js, ...
 	[
 		'scram3',
-		join(projectDir, 'vendor/scramjet-3.0.0-alpha/dist'),
+		modulePath('scramjet3/dist'),
 		['scramjet.js', 'scramjet.wasm'],
 		{ 'scramjet.js': 'scramjet3.js', 'scramjet.wasm': 'scramjet3.wasm' },
 	],
 	[
 		'scram3',
-		join(projectDir, 'vendor/scramjet-controller-0.0.15/dist'),
+		modulePath('scramjet-controller3/dist'),
 		['controller.api.js', 'controller.inject.js', 'controller.sw.js'],
 		{
 			'controller.api.js': 'controller3.api.js',
@@ -78,8 +78,7 @@ export function siteFiles(): SiteFile[] {
 	const claimed = new Set<string>();
 	const ignoredDirs = ['dist', 'dist-new', 'assets', 'scram', 'scram3'];
 	const ignoredFiles = /\.map$|\.d\.ts$/;
-	const alias = (name: string) =>
-		(!config.usingSEO && getPathAliases()[`files/${name}`]) || name;
+	const aliases = getPathAliases();
 
 	const collect = (
 		dir: string,
@@ -102,8 +101,9 @@ export function siteFiles(): SiteFile[] {
 				continue;
 			}
 			if (!stats.isFile()) continue;
-			const name = renames?.[file] ?? file;
-			const target = outDir + alias(name.replace(/\.ts$/, '.js'));
+			const name = (renames?.[file] ?? file).replace(/\.ts$/, '.js');
+			const served = name.replace(/\.gz$/, '');
+			const target = outDir + (aliases[`files/${served}`] || served);
 			if (claimed.has(target)) continue;
 			let kind: SiteFile['kind'] = 'copy';
 			if (!fromViews && /\.(?:m?js|cjs)$/.test(file))
@@ -113,7 +113,8 @@ export function siteFiles(): SiteFile[] {
 				else if (/^assets\/css\/[^/]+\.css$/.test(target))
 					kind = 'style';
 				else if (file.endsWith('.json')) kind = 'json';
-				else if (/\.(?:html|css|txt|xml)$/.test(file)) kind = 'text';
+				else if (/\.(?:html|css|txt|xml)(?:\.gz)?$/.test(file))
+					kind = 'text';
 			}
 			if (kind !== 'script') claimed.add(target);
 			files.push({ source, target, kind });
@@ -135,8 +136,8 @@ export function siteFiles(): SiteFile[] {
 	return files;
 }
 
-export const siteScripts = () => [
-	...siteFiles().filter((file) => file.kind === 'script'),
+export const siteScripts = (files = siteFiles()) => [
+	...files.filter((file) => file.kind === 'script'),
 	...clientScripts,
 ];
 
