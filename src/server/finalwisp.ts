@@ -83,7 +83,7 @@ export async function finalwispArgs(
 		region
 	];
 	if (!instance) throw new Error(`Unknown Wisp region "${region}".`);
-	const { servers, method } = wispDns();
+	const { servers } = wispDns();
 	const args = [
 		'--host',
 		'127.0.0.1',
@@ -113,19 +113,15 @@ export async function finalwispArgs(
 		finalwispLimits.connRatePerIp,
 		'--stream-rate-per-ip',
 		String(finalwispLimits.streamRatePerIp),
-		'--stream-rate-per-dest',
-		finalwispLimits.streamRatePerDest,
-		'--stream-rate-per-dest-minute',
-		String(finalwispLimits.streamRatePerDestMinute),
 		'--log-level',
 		finalwispLimits.logLevel
 	);
-	// `resolve` (the default) keeps finalwisp's own resolver; `lookup` goes
-	// back to the system one, and configured servers are queried directly.
+	// finalwisp 2 has one resolver: it reads `/etc/resolv.conf` (and
+	// `/etc/hosts`) unless configured servers are given, so the `lookup`
+	// setting needs no flag; servers are queried directly over UDP/53.
 	if (servers.length)
 		for (const address of await resolveDnsServers(servers))
 			args.push('--dns-server', address);
-	else if (method === 'lookup') args.push('--no-dns-own');
 	if (instance.upstream) {
 		args.push('--upstream', instance.upstream);
 		if (instance.upstream.startsWith('socks5h://'))

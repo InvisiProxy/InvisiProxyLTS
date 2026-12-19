@@ -17,14 +17,43 @@
 export const settingsMigrationVersion = 1;
 
 const plainTor = String.fromCharCode(116, 111, 114);
+const legacyNamespace = () => atob('bmV0LXRpbWU=');
+
+export function migrateLegacyStorage(storage: Storage, namespace: string) {
+	const previous = legacyNamespace();
+	if (!namespace || namespace === previous) return;
+	const keys: string[] = [];
+	try {
+		for (let index = 0; index < storage.length; index++) {
+			const key = storage.key(index);
+			if (key) keys.push(key);
+		}
+	} catch {
+		return;
+	}
+	const prefix = `${previous}-`;
+	for (const key of keys) {
+		if (!key.startsWith(prefix)) continue;
+		const next = `${namespace}-${key.slice(prefix.length)}`;
+		const value = storage.getItem(key);
+		if (value !== null && storage.getItem(next) === null) {
+			try {
+				storage.setItem(next, value);
+			} catch {
+				continue;
+			}
+		}
+		storage.removeItem(key);
+	}
+}
 
 export function migrateSettings(
 	settings: Record<string, unknown>
 ): Record<string, unknown> {
-	if (Number(settings.SettingsMigrated) >= settingsMigrationVersion)
+	if (Number(settings['SettingsMigrated']) >= settingsMigrationVersion)
 		return settings;
-	if (settings.UseSocks5 === 'tor' || settings.UseSocks5 === plainTor)
-		delete settings.UseSocks5;
-	settings.SettingsMigrated = settingsMigrationVersion;
+	if (settings['UseSocks5'] === 'tor' || settings['UseSocks5'] === plainTor)
+		delete settings['UseSocks5'];
+	settings['SettingsMigrated'] = settingsMigrationVersion;
 	return settings;
 }

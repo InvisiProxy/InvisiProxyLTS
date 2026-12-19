@@ -69,8 +69,6 @@ export const finalwispLimits = {
 	maxConnsPerIp: 200,
 	connRatePerIp: '20/200',
 	streamRatePerIp: 500,
-	streamRatePerDest: '250/250',
-	streamRatePerDestMinute: 6000,
 	logLevel: 'error',
 } as const;
 
@@ -93,22 +91,22 @@ export const finalwispRegions = {
 	tor: {
 		port: Number(process.env.FINALWISP_TOR_PORT ?? 6002),
 		upstream: 'socks5h://127.0.0.1:9050',
-		extra: ['--connect-timeout', '30', '--dns-threads', '2'],
+		extra: ['--connect-timeout', '30'],
 	},
 	eu: {
 		port: Number(process.env.FINALWISP_EU_PORT ?? 6003),
 		upstream: 'socks5://127.0.0.1:7000',
-		extra: ['--dns-threads', '4'],
+		extra: [],
 	},
 	jp: {
 		port: Number(process.env.FINALWISP_JP_PORT ?? 6004),
 		upstream: 'socks5://127.0.0.1:7001',
-		extra: ['--dns-threads', '4'],
+		extra: [],
 	},
 	patreon: {
 		port: Number(process.env.FINALWISP_PATREON_PORT ?? 6005),
 		upstream: process.env.PATREON_PROXY || 'socks5://127.0.0.1:7002',
-		extra: ['--dns-threads', '4'],
+		extra: [],
 	},
 } satisfies Record<string, FinalwispRegion>;
 export type WispRegion = keyof typeof finalwispRegions;

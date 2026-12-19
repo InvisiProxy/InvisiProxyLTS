@@ -13,6 +13,7 @@ import {
 } from '../../../src/browser/scramjet-version.ts';
 import {
   proxyEngineStored,
+  proxyEngineValue,
   selectedProxyEngine,
 } from '../../../src/browser/rammerhead.ts';
 import { customWispUrl } from '../../../src/browser/chain.ts';
@@ -25,7 +26,10 @@ import {
   storedUserAgent,
   userAgentPresets,
 } from '../../../src/browser/fingerprint.ts';
-import { migrateSettings } from '../../../src/browser/settings-migration.ts';
+import {
+  migrateLegacyStorage,
+  migrateSettings,
+} from '../../../src/browser/settings-migration.ts';
 /* -----------------------------------------------
 /* Authors: Yoct, OlyB, b4kt
 /* GNU Affero General Public License v3.0: https://www.gnu.org/licenses/agpl-3.0.en.html
@@ -180,7 +184,7 @@ const storageId = `${values.storageNamespace}-storage`,
         storageObject(),
         transportName,
         proxyRegions(values.patreon),
-        `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${route('/wisp/')}`
+        `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${values.relayPath}`
       )
     );
   },
@@ -304,6 +308,9 @@ const storageId = `${values.storageNamespace}-storage`,
 // removed site-fixes default-on coupling saved Tor routing for anyone it
 // switched on, leaving those sessions on a dead upstream. Runs once per
 // browser; any future repair bumps the version in migrateSettings.
+migrateLegacyStorage(localStorage, values.storageNamespace);
+migrateLegacyStorage(sessionStorage, values.storageNamespace);
+
 const repairedSettings = JSON.stringify(migrateSettings(storageObject()));
 if (repairedSettings !== localStorage.getItem(storageId))
   localStorage.setItem(storageId, repairedSettings);
@@ -811,6 +818,43 @@ for (const torToggle of document.getElementsByClassName('useonion')) {
   torToggle.disabled = transportName === 'epoxy';
   torToggle.title = transportName === 'epoxy' ? homoglyphText('Tor routing requires libcurl.') : '';
 }
+const syncEngineRestrictions = () => {
+  const restricted =
+    selectedProxyEngine(readStorage('ProxyEngine')) === 'rammerhead';
+  const setControls = (selector, disabled) => {
+    for (const control of document.querySelectorAll(selector))
+      control.disabled = disabled;
+  };
+  const setContainers = (selector, disabled) => {
+    for (const container of document.querySelectorAll(selector)) {
+      container.classList.toggle('settings-disabled', disabled);
+      container.setAttribute('aria-disabled', String(disabled));
+    }
+  };
+  for (const selector of document.getElementsByClassName('transport-list'))
+    selector.disabled = restricted;
+  for (const selector of document.getElementsByClassName('version-list'))
+    selector.disabled = restricted;
+  for (const selector of document.getElementsByClassName('region-list'))
+    selector.disabled = restricted || transportName === 'epoxy';
+  for (const toggle of document.getElementsByClassName('useonion'))
+    toggle.disabled = restricted || transportName === 'epoxy';
+  for (const name of [
+    'hideads',
+    'search-nav-fix',
+    'experimental-site-fixes',
+    'randomize-fingerprint',
+    'block-webrtc',
+  ])
+    for (const control of document.getElementsByClassName(name))
+      control.disabled = restricted;
+  setControls('.address-form input', restricted);
+  setControls(
+    '.collapse-fingerprint input, .collapse-fingerprint select, .collapse-fingerprint button',
+    restricted
+  );
+  setContainers('.collapse-fingerprint', restricted);
+};
 // The Proxy Version setting; switching reloads so the matching service
 // worker takes over (v3 is the default and stores nothing).
 for (const versionSelector of document.getElementsByClassName('version-list')) {
@@ -825,15 +869,26 @@ for (const versionSelector of document.getElementsByClassName('version-list')) {
 }
 
 for (const engineSelector of document.getElementsByClassName('engine-list')) {
-  engineSelector.value = selectedProxyEngine(readStorage('ProxyEngine'));
-  engineSelector.addEventListener('change', () => {
-    const engine = selectedProxyEngine(engineSelector.value);
-    proxyEngineStored(engine) === null
+  const storedEngine = readStorage('ProxyEngine'),
+    selectedEngine = selectedProxyEngine(storedEngine),
+    storedValue = proxyEngineStored(selectedEngine);
+  engineSelector.value = proxyEngineValue(selectedEngine);
+  if (storedEngine !== undefined && storedEngine !== storedValue)
+    storedValue === null
       ? removeStorage('ProxyEngine')
-      : setStorage('ProxyEngine', engine);
+      : setStorage('ProxyEngine', storedValue);
+  engineSelector.addEventListener('change', () => {
+    const storedValue = proxyEngineStored(
+      selectedProxyEngine(engineSelector.value)
+    );
+    storedValue === null
+      ? removeStorage('ProxyEngine')
+      : setStorage('ProxyEngine', storedValue);
+    syncEngineRestrictions();
     location.reload();
   });
 }
+syncEngineRestrictions();
 
 // Ads are disabled by default. Load ads if ads were enabled previously.
 // Change !== to === here if ads should be enabled by default.

@@ -40,7 +40,10 @@ import {
 } from '../../../src/browser/error-page.ts';
 import { proxyCodec } from '../../../src/browser/proxy-codec.ts';
 import { skipHttpCache } from '../../../src/browser/http-cache.ts';
-import { migrateSettings } from '../../../src/browser/settings-migration.ts';
+import {
+  migrateLegacyStorage,
+  migrateSettings,
+} from '../../../src/browser/settings-migration.ts';
 import {
   selectedScramjetVersion,
 } from '../../../src/browser/scramjet-version.ts';
@@ -59,10 +62,13 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
     // Regional/Tor proxies are configured server-side (src/server/wisp.ts).
     // The client only selects the matching Wisp endpoint.
     regions = proxyRegions(values.patreon),
-    wispBase = `${(location.protocol === 'https:' ? 'wss' : 'ws')}://${location.host}${route("/wisp/")}`,
+    wispBase = `${(location.protocol === 'https:' ? 'wss' : 'ws')}://${location.host}${values.relayPath}`,
     storageId = `${values.storageNamespace}-storage`,
     storageObject = () => JSON.parse(localStorage.getItem(storageId)) || {},
     readStorage = (name) => storageObject()[name];
+
+  migrateLegacyStorage(localStorage, values.storageNamespace);
+  migrateLegacyStorage(sessionStorage, values.storageNamespace);
 
   // Repair settings older builds persisted (the removed site-fixes
   // default-on coupling saved Tor routing); runs once per browser before

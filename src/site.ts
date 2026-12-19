@@ -7,6 +7,8 @@ export interface SiteValues {
 	inlineAssets: boolean;
 	basePath: string;
 	aliases: Record<string, string>;
+	engineTokens: Record<'primary' | 'secondary', string>;
+	relayPath: string;
 	// The transport module URLs keyed by the per-build transport tokens
 	// (and by the plain names, for development bundles).
 	transportPaths: Record<string, string>;

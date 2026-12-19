@@ -1,11 +1,29 @@
+import { values } from '../site.ts';
+
 export type ProxyEngine = 'scramjet' | 'rammerhead';
 
+const engineTokens = () =>
+	values.engineTokens ?? {
+		primary: 'scramjet',
+		secondary: 'rammerhead',
+	};
+
+const legacySecondary = atob('cmFtbWVyaGVhZA==');
+
 export function selectedProxyEngine(stored: unknown): ProxyEngine {
-	return stored === 'rammerhead' ? 'rammerhead' : 'scramjet';
+	return stored === engineTokens().secondary || stored === legacySecondary
+		? 'rammerhead'
+		: 'scramjet';
 }
 
 export function proxyEngineStored(engine: ProxyEngine): string | null {
-	return engine === 'rammerhead' ? engine : null;
+	return engine === 'rammerhead' ? engineTokens().secondary : null;
+}
+
+export function proxyEngineValue(engine: ProxyEngine): string {
+	return engine === 'rammerhead'
+		? engineTokens().secondary
+		: engineTokens().primary;
 }
 
 const baseDictionary =

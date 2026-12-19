@@ -5,7 +5,7 @@ WORKDIR /app
 # finalwisp, the Wisp server (x86_64 only). The site process runs one instance
 # per region itself; see FINALWISP.md.
 FROM node:26-alpine AS finalwisp
-ARG FINALWISP_VERSION=v1.5.0
+ARG FINALWISP_VERSION=v2.0.0
 WORKDIR /tmp
 RUN apk add --no-cache curl \
  && case "$(uname -m)" in x86_64) ;; *) echo "finalwisp supports x86_64 only (this build is $(uname -m)); see FINALWISP.md" >&2; exit 1 ;; esac \

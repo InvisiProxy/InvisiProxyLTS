@@ -29,21 +29,18 @@ const lines = [
 	`max-conns-per-ip ${finalwispLimits.maxConnsPerIp}`,
 	`conn-rate-per-ip ${finalwispLimits.connRatePerIp}`,
 	`stream-rate-per-ip ${finalwispLimits.streamRatePerIp}`,
-	`stream-rate-per-dest ${finalwispLimits.streamRatePerDest}`,
-	`stream-rate-per-dest-minute ${finalwispLimits.streamRatePerDestMinute}`,
 	`log-level ${finalwispLimits.logLevel}`,
 ];
 
-const { servers, method } = wispDns();
+const { servers } = wispDns();
 if (servers.length) {
 	// --dns-server takes addresses, so names are resolved here; regenerate if
 	// the provider's addresses ever change.
 	for (const address of await resolveDnsServers(servers))
 		lines.push(`dns-server ${address}`);
-} else if (method === 'lookup') {
-	// The system resolver instead of finalwisp's own (set by the preset).
-	lines.push('no-dns-own');
 }
+// The `lookup` setting needs no line: finalwisp 2 has a single resolver that
+// reads `/etc/resolv.conf` (and `/etc/hosts`) unless dns-server is set.
 
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, `${lines.join('\n')}\n`);

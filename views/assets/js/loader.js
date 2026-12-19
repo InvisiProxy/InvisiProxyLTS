@@ -1,4 +1,7 @@
 import { values, homoglyphText } from 'build:invisiproxy';
+import { migrateLegacyStorage } from '../../../src/browser/settings-migration.ts';
+migrateLegacyStorage(localStorage, values.storageNamespace);
+migrateLegacyStorage(sessionStorage, values.storageNamespace);
 (() => {
   const windowEventListeners = [],
     documentEventListeners = [],
