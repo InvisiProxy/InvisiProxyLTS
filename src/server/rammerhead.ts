@@ -229,14 +229,14 @@ export function startRammerhead(): RammerheadServer {
 	const sessionStore = new rammerhead.RammerheadSessionFileCache({
 		logger,
 		saveDirectory: sessionsDir,
-		cacheTimeout: 1000 * 60 * 20,
-		cacheCheckInterval: 1000 * 60 * 10,
+		cacheTimeout: 1000 * 60 * 10,
+		cacheCheckInterval: 1000 * 60 * 5,
 		deleteUnused: true,
 		deleteCorruptedSessions: true,
 		staleCleanupOptions: {
-			staleTimeout: 1000 * 60 * 60 * 24 * 3,
-			maxToLive: null,
-			staleCheckInterval: 1000 * 60 * 60 * 6,
+			staleTimeout: 1000 * 60 * 60 * 24,
+			maxToLive: 1000 * 60 * 60 * 24 * 3,
+			staleCheckInterval: 1000 * 60 * 60,
 		},
 	});
 	sessionStore.attachToProxy(proxy);
