@@ -68,6 +68,31 @@ const storageKeyParts = [
 	'tabs',
 ];
 
+const valueKeys = [
+	'engineScramjet',
+	'engineRammerhead',
+	'storageNamespace',
+] as const;
+
+export function valueTokens(): Record<(typeof valueKeys)[number], string> {
+	if (!obfuscationEnabled())
+		return {
+			engineScramjet: 'scramjet',
+			engineRammerhead: 'rammerhead',
+			storageNamespace: 'net-time',
+		};
+	const state = obfuscationState();
+	const missing = valueKeys.filter((key) => !state.values?.[key]);
+	if (!state.values || missing.length) {
+		state.values = {
+			...state.values,
+			...generatedNames(missing, 'values'),
+		};
+		saveObfuscationState(state);
+	}
+	return state.values as Record<(typeof valueKeys)[number], string>;
+}
+
 export function settingTokens(): Record<string, string> {
 	// Development serves unobfuscated scripts, so the plain names stay in
 	// sync with everything the dev client sends; SEO builds keep them too.
@@ -133,6 +158,15 @@ function escapeSpelling(word: string): string {
 			return `(?:${plain(ch)}|\\x${hex[0]}${lo}|\\u00${hex[0]}${lo})`;
 		})
 		.join('');
+}
+
+export function scrubEngineValues(source: string): string {
+	if (!obfuscationEnabled()) return source;
+	const token = valueTokens().engineRammerhead;
+	return source
+		.replaceAll('Rammerhead', 'Relay')
+		.replaceAll('rammerhead', token)
+		.replaceAll('Wisp', 'Relay');
 }
 
 // Swaps the `-<part>` storage name suffixes wherever a key is assembled.

@@ -1,5 +1,5 @@
 import type { ParentProps } from 'solid-js';
-import { translate } from '../document-helpers.tsx';
+import { translate, values } from '../document-helpers.tsx';
 import { settingKey } from '../../obfuscation/settings.ts';
 
 export function SettingsSection(
@@ -99,10 +99,10 @@ export function EngineSelect(props: { id: string; containerId: string }) {
 				class="engine-list"
 				aria-label={translate('proxySettings.proxyEngine')}
 			>
-				<option value="scramjet" selected>
+				<option value={values.engineTokens.primary} selected>
 					{translate('proxySettings.engines.scramjet')}
 				</option>
-				<option value="rammerhead">
+				<option value={values.engineTokens.secondary}>
 					{translate('proxySettings.engines.rammerhead')}
 				</option>
 			</select>

@@ -43,6 +43,7 @@ import { disguiseText } from '../obfuscation/masks.ts';
 import { getPathAliases } from '../obfuscation/paths.ts';
 import { hideScramjetParams } from '../obfuscation/scramjet-params.ts';
 import { scrubScramjetWasm } from '../obfuscation/scramjet-signatures.ts';
+import { externalPages } from '../server/links.ts';
 import { route } from '../site.ts';
 import { beginObfuscationBuild } from '../obfuscation/state.ts';
 import {
@@ -69,6 +70,24 @@ const emptyEntry = '\0invisiproxy:empty';
 
 const sourcePath = (path: string) =>
 	JSON.stringify(fileURLToPath(new URL(path, import.meta.url)));
+
+const clientHiddenAliases = new Set([
+	'prefixes/libcurl',
+	'prefixes/epoxy',
+	'prefixes/wisp',
+]);
+const externalAliasNames = Object.keys(externalPages);
+function clientAliases(aliases: Record<string, string>) {
+	return Object.fromEntries(
+		Object.entries(aliases).filter(
+			([name]) =>
+				!clientHiddenAliases.has(name) &&
+				!externalAliasNames.some(
+					(page) => name === page || name.startsWith(`${page}/`)
+				)
+		)
+	);
+}
 
 function transformStylesheet(root: Root) {
 	const file = root.source?.input.file;
@@ -318,9 +337,13 @@ export function siteBuildPlugin(dev?: {
 					return `import { values, renderProxyError } from '${valuesModule}'; values.errors = ${JSON.stringify(await proxyErrorTemplates(dev?.load))}; export { renderProxyError };`;
 				if (id !== `\0${valuesModule}`) return;
 				const { readAsset, ...values } = buildValues;
+				const clientValues = {
+					...values,
+					aliases: clientAliases(values.aliases),
+				};
 				const site = sourcePath('../site.ts');
 				const masks = sourcePath('../obfuscation/masks.ts');
-				return `import { setSiteValues } from ${site}; setSiteValues(${JSON.stringify(values)}); export * from ${site}; export * from ${masks};`;
+				return `import { setSiteValues } from ${site}; setSiteValues(${JSON.stringify(clientValues)}); export * from ${site}; export * from ${masks};`;
 			},
 		},
 		{

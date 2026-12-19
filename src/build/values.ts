@@ -10,8 +10,11 @@ import { isDevelopment, siteDir, stagingDir } from '../constants.ts';
 import data from '../data.json' with { type: 'json' };
 import { fontCipher } from '../obfuscation/fonts.ts';
 import { keywordPool } from '../obfuscation/keywords.ts';
-import { getPathAliases } from '../obfuscation/paths.ts';
-import { settingKey } from '../obfuscation/settings.ts';
+import { getAltPrefix, getPathAliases } from '../obfuscation/paths.ts';
+import {
+	settingKey,
+	valueTokens,
+} from '../obfuscation/settings.ts';
 import { type HoneypotForm, type SiteValues, setSiteValues } from '../site.ts';
 import { builtLocales, loadLocales } from './locales.ts';
 
@@ -116,6 +119,16 @@ export const buildValues: SiteValues = {
 	get aliases() {
 		return getPathAliases();
 	},
+	get engineTokens() {
+		const tokens = valueTokens();
+		return {
+			primary: tokens.engineScramjet,
+			secondary: tokens.engineRammerhead,
+		};
+	},
+	get relayPath() {
+		return getAltPrefix('wisp', serverUrl.pathname);
+	},
 	get transportPaths() {
 		const path = (name: string) =>
 			`${this.basePath}${getPathAliases()[`prefixes/${name}`] || name}/index.mjs`;
@@ -141,7 +154,9 @@ export const buildValues: SiteValues = {
 		blank: config.usingSEO ? 'blank' : randomToken(),
 		blob: config.usingSEO ? 'blob' : randomToken(),
 	},
-	storageNamespace: config.usingSEO ? 'ip' : 'net-time',
+	get storageNamespace() {
+		return config.usingSEO ? 'ip' : valueTokens().storageNamespace;
+	},
 	labels,
 	defaultSearch: labels.DuckDuckGo,
 	splash: [...(config.usingSEO ? data.splashSEO : data.splash)],

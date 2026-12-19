@@ -18,6 +18,7 @@ export interface ObfuscationState {
 	fontCipher?: FontCipher;
 	scramjet?: ScramjetTokens;
 	settings?: Record<string, string>;
+	values?: Record<string, string>;
 }
 let cached: ObfuscationState | undefined;
 let serialized: string | undefined;
@@ -28,13 +29,27 @@ export function saveObfuscationState(state: ObfuscationState) {
 	process.env[stateEnv] = serialized;
 }
 
+function previousState(): ObfuscationState | undefined {
+	try {
+		const state: ObfuscationState = JSON.parse(
+			readFileSync(join(siteDir, obfuscationStateFile), 'utf8')
+		);
+		return state.version === 1 ? state : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 export function beginObfuscationBuild() {
+	const previous = previousState();
 	saveObfuscationState({
 		version: 1,
 		seed: randomBytes(32).toString('hex'),
 		aliases: {},
 		classes: {},
 		ids: {},
+		...(previous?.settings ? { settings: previous.settings } : {}),
+		...(previous?.values ? { values: previous.values } : {}),
 	});
 }
 

@@ -116,10 +116,11 @@ export async function proxyErrorTemplates(
 	if (!script) throw new Error(`Missing error script element in ${path}`);
 	const offset = script.index + script[0].indexOf('src="') + 5;
 	const ids = Object.fromEntries(
-		['fetchedURL', 'errorTrace', 'scramjetVersion', 'reload', 'copy-button']
+		['fetchedURL', 'errorTrace', 'reload', 'copy-button']
 			.filter((id) => allIds[id])
 			.map((id) => [id, allIds[id]])
 	);
+	if (allIds.scramjetVersion) ids.version = allIds.scramjetVersion;
 	return {
 		scramjet: {
 			beforeScript: html.slice(0, offset),

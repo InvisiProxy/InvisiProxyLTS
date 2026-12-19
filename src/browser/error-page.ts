@@ -52,7 +52,7 @@ export function errorPageScript({
 		byId(id)?.addEventListener('click', listener);
 	set('fetchedURL', 'textContent', ${JSON.stringify(url)});
 	set('errorTrace', 'value', trace);
-	set('scramjetVersion', 'textContent', ${JSON.stringify(version)});
+	set('version', 'textContent', ${JSON.stringify(version)});
 	onClick('reload', () => location.reload());
 	onClick('copy-button', () => navigator.clipboard.writeText(trace));
 })();`;

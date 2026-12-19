@@ -194,9 +194,17 @@
 	color: var(--nord11);
 }
 
-.setting-row:has(input:disabled) {
+.setting-row:has(input:disabled),
+.setting-field:has(input:disabled),
+.setting-field:has(select:disabled),
+.settings-disabled {
 	opacity: 0.55;
 	cursor: default;
+}
+
+.settings-disabled .setting-field,
+.settings-disabled .setting-row {
+	opacity: 1;
 }
 
 #settings-panel .setting-field > label {

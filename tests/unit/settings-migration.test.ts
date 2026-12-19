@@ -1,9 +1,38 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import {
+	migrateLegacyStorage,
 	migrateSettings,
 	settingsMigrationVersion,
 } from '../../src/browser/settings-migration.ts';
+
+class MemoryStorage implements Storage {
+	private data = new Map<string, string>();
+
+	get length() {
+		return this.data.size;
+	}
+
+	clear() {
+		this.data.clear();
+	}
+
+	getItem(key: string) {
+		return this.data.get(key) ?? null;
+	}
+
+	key(index: number) {
+		return [...this.data.keys()][index] ?? null;
+	}
+
+	removeItem(key: string) {
+		this.data.delete(key);
+	}
+
+	setItem(key: string, value: string) {
+		this.data.set(key, value);
+	}
+}
 
 describe('Stored settings migration', () => {
 	test('The forced Tor region is dropped once; a deliberate choice can be remade.', () => {
@@ -22,6 +51,21 @@ describe('Stored settings migration', () => {
 			UseSocks5: 'eu',
 		};
 		assert.equal(migrateSettings(settings), settings);
+	});
+
+	test('Storage from the previous namespace is copied once and removed.', () => {
+		const old = atob('bmV0LXRpbWU=');
+		const storage = new MemoryStorage();
+		storage.setItem(`${old}-storage`, '{"Theme":"light"}');
+		storage.setItem(`${old}-bookmarks`, '[]');
+		storage.setItem(`${old}-loader-key`, 'agent');
+		storage.setItem('unrelated', 'keep');
+		migrateLegacyStorage(storage, 'new-build');
+		assert.equal(storage.getItem('new-build-storage'), '{"Theme":"light"}');
+		assert.equal(storage.getItem('new-build-bookmarks'), '[]');
+		assert.equal(storage.getItem('new-build-loader-key'), 'agent');
+		assert.equal(storage.getItem(`${old}-storage`), null);
+		assert.equal(storage.getItem('unrelated'), 'keep');
 	});
 
 	test('Other keys are never touched.', () => {
