@@ -10,7 +10,7 @@ Wisp runs in [finalwisp](https://github.com/theogbob/finalwisp) processes, repla
 One static binary for Linux on x86_64 (finalwisp has no npm package):
 
 ```sh
-V=v1.5.0
+V=v2.0.0
 curl -LO https://github.com/theogbob/finalwisp/releases/download/$V/finalwisp-$V-x86_64-linux.tar.gz
 curl -LO https://github.com/theogbob/finalwisp/releases/download/$V/SHA256SUMS
 tar -xzf finalwisp-$V-x86_64-linux.tar.gz

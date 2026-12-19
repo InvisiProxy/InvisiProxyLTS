@@ -191,13 +191,13 @@ pnpm run test
 The proxy's Wisp server is [finalwisp](https://github.com/theogbob/finalwisp), a single static binary for Linux on x86_64 (there is no npm package). Without it the site still serves, but pages cannot open connections through the proxy. Install it where the site runs:
 
 ```bash
-V=v1.5.0
+V=v2.0.0
 curl -LO https://github.com/theogbob/finalwisp/releases/download/$V/finalwisp-$V-x86_64-linux.tar.gz
 curl -LO https://github.com/theogbob/finalwisp/releases/download/$V/SHA256SUMS
 tar -xzf finalwisp-$V-x86_64-linux.tar.gz
-sha256sum -c SHA256SUMS      # must print OK twice
+sha256sum -c SHA256SUMS      # must print OK twice: the download, and the binary inside it
 sudo install -m 0755 finalwisp-$V-x86_64-linux/finalwisp /usr/local/bin/finalwisp
-finalwisp --version
+finalwisp --version          # finalwisp 2.0.0
 ```
 
 With that binary installed you are done: by default the site process starts and watches one finalwisp instance per region itself (`manageWisp: true` in `config.json`), which is what `pnpm dev`, the tests and a plain `pnpm start` use.
@@ -267,7 +267,7 @@ nvm install 26
 nvm use 26
 
 # finalwisp, the Wisp server (see Installing finalwisp above for the sha256 check)
-V=v1.5.0
+V=v2.0.0
 curl -LO https://github.com/theogbob/finalwisp/releases/download/$V/finalwisp-$V-x86_64-linux.tar.gz
 tar -xzf finalwisp-$V-x86_64-linux.tar.gz
 sudo install -m 0755 finalwisp-$V-x86_64-linux/finalwisp /usr/local/bin/finalwisp

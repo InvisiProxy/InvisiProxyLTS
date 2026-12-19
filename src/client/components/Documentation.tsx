@@ -193,7 +193,7 @@ pnpm build
 pnpm start
 
 ${comment('finalwisp')}
-V=v1.5.0
+V=v2.0.0
 curl -LO https://github.com/theogbob/finalwisp/releases/download/\\$V/finalwisp-\\$V-x86_64-linux.tar.gz
 curl -LO https://github.com/theogbob/finalwisp/releases/download/\\$V/SHA256SUMS
 tar -xzf finalwisp-\\$V-x86_64-linux.tar.gz
@@ -232,7 +232,7 @@ nvm install 26
 nvm use 26
 
 ${comment('finalwisp')}
-V=v1.5.0
+V=v2.0.0
 curl -LO https://github.com/theogbob/finalwisp/releases/download/\\$V/finalwisp-\\$V-x86_64-linux.tar.gz
 tar -xzf finalwisp-\\$V-x86_64-linux.tar.gz
 sudo install -m 0755 finalwisp-\\$V-x86_64-linux/finalwisp /usr/local/bin/finalwisp

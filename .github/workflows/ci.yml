@@ -30,7 +30,7 @@ jobs:
 
       - name: Install finalwisp (wisp server)
         run: |
-          V=v1.5.0
+          V=v2.0.0
           curl -sLO https://github.com/theogbob/finalwisp/releases/download/$V/finalwisp-$V-x86_64-linux.tar.gz
           curl -sLO https://github.com/theogbob/finalwisp/releases/download/$V/SHA256SUMS
           tar -xzf finalwisp-$V-x86_64-linux.tar.gz
