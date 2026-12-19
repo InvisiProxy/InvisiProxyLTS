@@ -82,8 +82,7 @@ The `dns` setting in config.json chooses how the instances resolve hostnames:
 
 | setting | what the instances do |
 |---|---|
-| `"resolve"` (default) | finalwisp's own resolver, reading `/etc/resolv.conf` |
-| `"lookup"` | the system resolver |
+| `"resolve"` (default) or `"lookup"` | finalwisp's built-in resolver, reading `/etc/resolv.conf` (and `/etc/hosts`) |
 | `"nextdns:xxx"` or `"xxx.dns.nextdns.io"` | query NextDNS directly over UDP/53 |
 | any other hostname or IP | query that server directly over UDP/53 |
 

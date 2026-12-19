@@ -33,10 +33,10 @@ const scope = () => ['--scope', '--quiet', '-p', `MemoryMax=${MEMORY_MAX}`, bin]
 // instead of the command line (ps shows it).
 const regions = {
 	default: [6001, null, []],
-	tor: [6002, 'socks5h://127.0.0.1:9050', ['--connect-timeout', '30', '--dns-threads', '2']],
-	eu: [6003, 'socks5://127.0.0.1:7000', ['--dns-threads', '4']],
-	jp: [6004, 'socks5://127.0.0.1:7001', ['--dns-threads', '4']],
-	patreon: [6005, process.env.PATREON_PROXY || 'socks5://127.0.0.1:7002', ['--dns-threads', '4']],
+	tor: [6002, 'socks5h://127.0.0.1:9050', ['--connect-timeout', '30']],
+	eu: [6003, 'socks5://127.0.0.1:7000', []],
+	jp: [6004, 'socks5://127.0.0.1:7001', []],
+	patreon: [6005, process.env.PATREON_PROXY || 'socks5://127.0.0.1:7002', []],
 };
 const trustDns = (upstream) =>
 	upstream && upstream.startsWith('socks5h://') ? ['--upstream-trust-dns'] : [];

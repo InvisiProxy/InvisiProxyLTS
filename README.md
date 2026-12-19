@@ -341,7 +341,7 @@ Every other localized changes for source randomization, auto-minify, etc. are lo
 - `dlpcc`: Runs the [DLPCC](#webrtc-relay-dlpcc) WebRTC relay. Defaults to `false`.
 - `dlpccNginx`: Set to `true` when NGINX owns port 443 and splits TURN from page loads with the DLPCC stream config. Leave `false` when Node serves visitors directly. Defaults to `false`.
 - `manageWisp`: When `true` (the default) the site process starts and watches the finalwisp instances itself, which is what dev, the tests and a plain `pnpm start` use. Set it to `false` for the nginx + pm2 setup, where nginx routes Wisp to pm2-managed instances (see [FINALWISP.md](FINALWISP.md)) and a site rebuild no longer drops Wisp sessions.
-- `dns`: How the finalwisp instances resolve hostnames. `resolve` (the default) uses finalwisp's built-in resolver, `lookup` the system resolver, and `nextdns:xxx` or a hostname such as `xxx.dns.nextdns.io` queries that provider (e.g. NextDNS) directly over UDP/53. An invalid value stops the server with a clear error. Regenerate `/etc/finalwisp/common.conf` (`pnpm run finalwisp:config`) and restart the instances after changing it in the nginx + pm2 setup.
+- `dns`: How the finalwisp instances resolve hostnames. finalwisp has one built-in resolver that reads `/etc/resolv.conf` (and `/etc/hosts`); `resolve` and `lookup` both use it, while `nextdns:xxx` or a hostname such as `xxx.dns.nextdns.io` sends the queries to that provider (e.g. NextDNS) directly over UDP/53. An invalid value stops the server with a clear error. Regenerate `/etc/finalwisp/common.conf` (`pnpm run finalwisp:config`) and restart the instances after changing it in the nginx + pm2 setup.
 
 #### Translations
 
@@ -369,14 +369,14 @@ export const finalwispRegions = {
 	tor: {
 		port: 6002,
 		upstream: 'socks5h://127.0.0.1:9050',
-		extra: ['--connect-timeout', '30', '--dns-threads', '2'],
+		extra: ['--connect-timeout', '30'],
 	},
-	eu: { port: 6003, upstream: 'socks5://127.0.0.1:7000', extra: ['--dns-threads', '4'] },
-	jp: { port: 6004, upstream: 'socks5://127.0.0.1:7001', extra: ['--dns-threads', '4'] },
+	eu: { port: 6003, upstream: 'socks5://127.0.0.1:7000', extra: [] },
+	jp: { port: 6004, upstream: 'socks5://127.0.0.1:7001', extra: [] },
 	patreon: {
 		port: 6005,
 		upstream: process.env.PATREON_PROXY || 'socks5://127.0.0.1:7002',
-		extra: ['--dns-threads', '4'],
+		extra: [],
 	},
 } satisfies Record<string, FinalwispRegion>;
 ```
