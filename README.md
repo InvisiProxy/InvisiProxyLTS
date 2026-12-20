@@ -89,7 +89,7 @@ Replit is no longer free and Heroku has a set policy against web proxies. Try Gi
 
 ### Docker
 
-The image ships with finalwisp and Tor built in, and the server runs the Wisp instances itself (`manageWisp`), so one container is all it takes. finalwisp supports **x86_64 Linux only**; no Windows support at this time
+The image ships with finalwisp and Tor built in, and the server runs the Wisp instances itself (`manageWisp`), so one container is all it takes. finalwisp supports **x86_64 Linux only**; no Windows support at this time. If you want to use Windows please utilize @mercuryworkshop/wisp-js or an external wisp instance.
 
 ```bash
 docker compose up -d
@@ -188,7 +188,9 @@ pnpm run test
 
 ### Installing finalwisp (the Wisp server)
 
-The proxy's Wisp server is [finalwisp](https://github.com/theogbob/finalwisp), a single static binary for Linux on x86_64 (there is no npm package). Without it the site still serves, but pages cannot open connections through the proxy. Install it where the site runs:
+The proxy's Wisp server is [finalwisp](https://github.com/theogbob/finalwisp), a single static binary for Linux on x86_64 (there is no npm package). Without it the site still serves, but pages cannot open connections through the proxy. If you want to use Windows please utilize @mercuryworkshop/wisp-js or an external wisp instance. 
+
+Install it where the site runs:
 
 ```bash
 V=v2.0.0
@@ -357,7 +359,7 @@ Simply host Tor using this guide: https://tb-manual.torproject.org/installation/
 
 Alternative Guide (for CLI): https://community.torproject.org/onion-services/setup/install/
 
-If you are hosting InvisiProxy LTS on a VPS utilizing Ubuntu consider attaching Tor to systemctl for easier production management. Once Tor is up and running on either Linux or Windows it will work automatically with InvisiProxy LTS when enabled by the user via the Settings menu.
+If you are hosting InvisiProxy LTS on a VPS utilizing Ubuntu consider attaching Tor to systemctl for easier production management. Once Tor is up and running on either Linux or Windows it will work automatically with InvisiProxy LTS when enabled by the user via the Settings menu. If you want to use Windows please utilize @mercuryworkshop/wisp-js or an external wisp instance.
 
 Users can also set their own Wisp server in Proxy Preferences.
 
@@ -593,9 +595,8 @@ View the official website for more detail and credits.
 
 ### Web Proxy Sources:
 
-This project currently uses Scramjet and Ultraviolet as web proxies adhering to the Wisp protocol. Bare-Mux is utilized for swapping transport systems to be utilized with Wisp. The included transport systems are EpoxyTransport and libcurl-transport.
-
 - <a href="https://github.com/theogbob/finalwisp">finalwisp</a>
+- <a href="https://github.com/binary-person/rammerhead">Rammerhead</a>
 - <a href="https://github.com/MercuryWorkshop/scramjet">Scramjet</a>
 - <a href="https://github.com/MercuryWorkshop/wisp-protocol">Wisp Protocol</a>
 - <a href="https://github.com/MercuryWorkshop/Epoxy-Transport">EpoxyTransport</a>
