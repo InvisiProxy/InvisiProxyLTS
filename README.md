@@ -19,7 +19,7 @@ This project serves mostly as a proof of concept for the ideal clientless soluti
 
 **Official Website (No Obfuscation):** https://invisiproxy.com
 
-#### Over 30M+ users since 2020. Thank you so much for the support I could have never imagined how massive the web proxy community has become.
+#### Over 50M+ users since 2020. Thank you so much for the support I could have never imagined how massive the web proxy community has become.
 
 #### Current Branch: Latest
 
