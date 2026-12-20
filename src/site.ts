@@ -39,6 +39,7 @@ export interface SiteValues {
 	locale: string;
 	locales: { code: string; name: string }[];
 	patreon: boolean;
+	adblockExceptions: string[];
 	dlpcc: boolean;
 	pageNames?: string[];
 	messages?: Messages;

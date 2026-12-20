@@ -14,6 +14,7 @@
 	"singleLanguage": false,
 	"language": "en",
 	"patreon": false,
+	"adblockExceptions": ["geforcenow.com"],
 	"dlpcc": false,
 	"dlpccNginx": false,
 	"dns": "resolve",

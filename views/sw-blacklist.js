@@ -1,5 +1,7 @@
-import { route } from 'build:invisiproxy';
+import { values, route } from 'build:invisiproxy';
 import { decodeUrl } from '../src/browser/proxy-codec.ts';
+import { isAdblockException } from '../src/browser/adblock.ts';
+import { proxiedUrl } from '../src/browser/error-page.ts';
 importScripts(route("/scram3/controller3.sw.js"));
 
 const SJ_CONTROLLER_PREFIX = route("/scram3/network3/");
@@ -40,13 +42,37 @@ const targetHostnameForScramjet = (reqUrl) => {
   }
 };
 
+const hostnameFor = (url) => {
+  try {
+    return new URL(proxiedUrl(url, SJ_CONTROLLER_PREFIX)).hostname || null;
+  } catch {
+    return null;
+  }
+};
+
+const pageHostnameFor = async (event) => {
+  const clientId = event.clientId || event.resultingClientId;
+  if (!clientId) return null;
+  try {
+    const client = await clients.get(clientId);
+    return client?.url ? hostnameFor(client.url) : null;
+  } catch {
+    return null;
+  }
+};
+
 self.addEventListener('fetch', (event) => {
   if (!$scramjetController.shouldRoute(event)) return;
   event.respondWith(
     (async () => {
       const hostname = targetHostnameForScramjet(event.request.url);
-      if (isBlacklistedDomain(hostname))
-        return new Response(new Blob(), { status: 406 });
+      if (isBlacklistedDomain(hostname)) {
+        const exception = isAdblockException(
+          [hostname, await pageHostnameFor(event), hostnameFor(event.request.referrer)],
+          values.adblockExceptions
+        );
+        if (!exception) return new Response(new Blob(), { status: 406 });
+      }
       return $scramjetController.route(event);
     })()
   );
