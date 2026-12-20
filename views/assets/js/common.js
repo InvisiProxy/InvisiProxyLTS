@@ -548,6 +548,7 @@ const preparePage = () => {
   const customAppsKey = `${values.storageNamespace}-custom-apps`,
     maxCustomApps = 20,
     appGrid = document.querySelector('.app-grid'),
+    browsePresets = document.querySelector('.browse-presets'),
     customTab = document.getElementById('custom-app-tab'),
     addCustomApp = document.getElementById('add-custom-app'),
     customDialog = document.getElementById('custom-app-dialog'),
@@ -578,6 +579,14 @@ const preparePage = () => {
     try {
       localStorage.setItem(customAppsKey, JSON.stringify(apps));
     } catch {}
+  };
+
+  const customIcon = (image, app) => {
+    if (app.icon && !/^https?:/i.test(app.icon)) image.src = app.icon;
+    else
+      loadAppIcon(image, app.url, app.icon || '').then(() => {
+        if (!image.src) image.src = letterIcon(app.name);
+      });
   };
 
   if (appGrid && customTab && addCustomApp && customDialog && customForm) {
@@ -612,11 +621,7 @@ const preparePage = () => {
 
       const image = document.createElement('img');
       image.alt = '';
-      if (app.icon && !/^https?:/i.test(app.icon)) image.src = app.icon;
-      else
-        loadAppIcon(image, app.url, app.icon || '').then(() => {
-          if (!image.src) image.src = letterIcon(app.name);
-        });
+      customIcon(image, app);
 
       const label = document.createElement('span');
       label.className = 'app-name';
@@ -689,6 +694,33 @@ const preparePage = () => {
       if (event.key === customAppsKey) renderCustomApps();
     });
     renderCustomApps();
+  }
+
+  // Show the same custom shortcuts as presets on the Browsing page.
+  if (browsePresets) {
+    const customPreset = (app) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'dependencylogo browse-preset-custom';
+      button.title = app.name;
+      button.setAttribute('aria-label', app.name);
+      button.addEventListener('click', () => goProx.scramjet(app.url, 'stealth'));
+
+      const image = document.createElement('img');
+      image.alt = app.name;
+      customIcon(image, app);
+      button.append(image);
+      return button;
+    };
+    const renderCustomPresets = () => {
+      for (const preset of browsePresets.querySelectorAll('.browse-preset-custom'))
+        preset.remove();
+      for (const app of parseCustomApps()) browsePresets.append(customPreset(app));
+    };
+    window.addEventListener('storage', (event) => {
+      if (event.key === customAppsKey) renderCustomPresets();
+    });
+    renderCustomPresets();
   }
 
   const appsLoader = document.getElementById('apps-loader');
