@@ -1,6 +1,8 @@
-// Scramjet's HttpCachePlugin reads every cacheable body fully into memory
+// Scramjet 2's HttpCachePlugin reads every cacheable body fully into memory
 // before storing it, so streamed video (whole MP4s, HLS segments) piles up in
-// the tab until it crashes. Responses matching these rules bypass that cache.
+// the tab until it crashes. Scramjet 3's streams it into Cache Storage
+// instead, where such bodies only use up the disk quota. Responses matching
+// these rules bypass that cache either way.
 const mediaDestinations = ['audio', 'video'];
 const mediaType = /^(?:audio|video)\/|mpegurl|mp2t|dash\+xml|octet-stream/i;
 const maxCachedBytes = 2 * 1024 * 1024;

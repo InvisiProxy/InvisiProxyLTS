@@ -1,6 +1,6 @@
 services:
   invisiproxy:
-    image: quiteafancyemerald/invisiproxy:8.5.2
+    image: quiteafancyemerald/invisiproxy:8.5.3
     build: .
     container_name: invisiproxy
     ports:

@@ -55,6 +55,7 @@ import {
   CACHE_NAME,
   createHttpCachePlugin,
 } from '../../../src/browser/scramjet-plugins/http-cache-plugin.ts';
+import { createHttpCachePlugin3 } from '../../../src/browser/scramjet-plugins/http-cache-plugin3.ts';
 import { createUrlWatcherPlugin } from '../../../src/browser/scramjet-plugins/url-watcher.ts';
 import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plugins/catch-escaped-links.ts';
 (() => {
@@ -318,10 +319,11 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
       }
     })();
 
-  // Keeps video and other large bodies from being buffered whole by the
-  // HTTP cache plugin, which otherwise exhausts tab memory on streaming sites,
-  // and keeps Scramjet's text/html rewriter (which also buffers whole bodies,
-  // without honouring Content-Disposition) from slurping file attachments.
+  // Keeps video and other large bodies out of the HTTP cache (Scramjet 2's
+  // cache plugin buffers them whole, which exhausts tab memory on streaming
+  // sites), and keeps Scramjet's text/html rewriter from handling file
+  // attachments, which it does without honouring Content-Disposition (and,
+  // on Scramjet 2, buffers whole).
   const buildCacheGuardPlugin = () =>
     new (class extends $scramjetController.ManagedPlugin {
       constructor() {
@@ -484,7 +486,12 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
         Promise.all([loadScript(paths.core), loadScript(paths.api)]),
         clearHttpCache(),
       ]);
-      HttpCachePlugin = createHttpCachePlugin($scramjetController.ManagedPlugin);
+      // Scramjet 3 rewrites a document as it arrives, so its cache plugin
+      // streams a miss to the page instead of reading the whole body first.
+      HttpCachePlugin =
+        versionName === 'v3'
+          ? createHttpCachePlugin3($scramjetController.ManagedPlugin)
+          : createHttpCachePlugin($scramjetController.ManagedPlugin);
       UrlWatcherPlugin = createUrlWatcherPlugin($scramjetController.ManagedPlugin);
       CatchEscapedLinksPlugin = createCatchEscapedLinksPlugin(
         $scramjetController.ManagedPlugin,
