@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { Indraughts as transformSources } from 'merp-obfuscator';
+import { transformModules as transformSources } from '@sylvieisnton/merp';
 import type { Plugin } from 'vite';
 import { obfuscationEnabled } from '../config.ts';
 import { obfuscatedMarker as marker } from '../constants.ts';

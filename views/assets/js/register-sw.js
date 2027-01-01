@@ -500,6 +500,22 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
 
       const { Controller } = $scramjetController;
       const { defaultConfig } = $scramjet;
+      // A script Scramjet cannot rewrite is not run. Scramjet 3 says so with
+      // a strategy, in options it fills in itself; Scramjet 2 with a flag, in
+      // a finished config.
+      const scramjetOptions =
+        versionName === 'v3'
+          ? { scramjet: { strategies: { invalidScripts: 'block' } } }
+          : {
+              scramjetConfig: {
+                ...defaultConfig,
+                flags: {
+                  ...defaultConfig.flags,
+                  allowFailedIntercepts: false,
+                  allowInvalidJs: false,
+                },
+              },
+            };
       const controller = new Controller({
         serviceworker,
         transport,
@@ -510,14 +526,7 @@ import { createCatchEscapedLinksPlugin } from '../../../src/browser/scramjet-plu
           injectPath: paths.inject,
           codec: proxyCodec(),
         },
-        scramjetConfig: {
-          ...defaultConfig,
-          flags: {
-            ...defaultConfig.flags,
-            allowFailedIntercepts: false,
-            allowInvalidJs: false,
-          },
-        },
+        ...scramjetOptions,
       });
 
       let handshakeTimer;

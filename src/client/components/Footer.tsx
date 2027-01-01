@@ -217,7 +217,7 @@ export default function Footer() {
 					<i class="fas fa-coffee" aria-hidden="true"></i>
 				</a>
 			</div>
-			<p class="copyright">InvisiProxy LTS 2020-2026</p>
+			<p class="copyright">InvisiProxy LTS 2020-2027</p>
 		</>
 	);
 }

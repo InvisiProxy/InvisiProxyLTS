@@ -2,7 +2,7 @@ minimumReleaseAge: 1440
 
 minimumReleaseAgeExclude:
   - dlpcc
-  - merp-obfuscator
+  - '@sylvieisnton/merp'
   - '@mercuryworkshop/epoxy-tls'
   - '@mercuryworkshop/epoxy-transport'
   - '@mercuryworkshop/libcurl-transport'

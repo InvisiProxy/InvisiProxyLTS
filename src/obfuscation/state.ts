@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { Indraughts as transformSources } from 'merp-obfuscator';
+import { transformModules as transformSources } from '@sylvieisnton/merp';
 import { projectDir, siteDir } from '../constants.ts';
 import type { FontCipher } from '../site.ts';
 import type { ScramjetTokens } from './scramjet-signatures.ts';

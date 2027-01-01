@@ -26,6 +26,9 @@ function maskAncestorOrigins(win: Window, isTop: boolean) {
 		| object
 		| undefined;
 	if (!fake) return;
+	// Scramjet 3 defines `ancestorOrigins` itself, as a property that cannot be
+	// replaced; where it has, the list is left to it.
+	if (Object.hasOwn(fake, 'ancestorOrigins')) return;
 	const origins: string[] = [];
 	if (!isTop) {
 		let current: Window = win;
